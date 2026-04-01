@@ -1,0 +1,27 @@
+<?php
+
+namespace App\Http\Resources;
+
+use Illuminate\Http\Resources\Json\JsonResource;
+
+class DealResource extends JsonResource
+{
+    public function toArray($request)
+    {
+        return [
+            'id'                  => $this->id,
+            'entity_id'           => $this->entity_id,
+            'entity'              => $this->whenLoaded('entity'),
+            'person_id'           => $this->person_id,
+            'person'              => $this->whenLoaded('person'),
+            'title'               => $this->title,
+            'value'               => $this->value,
+            'stage'               => $this->stage,
+            'probability'         => $this->probability,
+            'expected_close_date' => $this->expected_close_date,
+            'owner_id'            => $this->owner_id,
+            'owner'               => $this->whenLoaded('owner'),
+            'created_at'          => $this->created_at,
+        ];
+    }
+}

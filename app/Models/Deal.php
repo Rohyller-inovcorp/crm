@@ -1,0 +1,38 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use App\BelongsToTenant;
+
+class Deal extends Model
+{
+    use BelongsToTenant;
+    protected $fillable = [
+        'tenant_id',
+        'entity_id',
+        'person_id',
+        'title',
+        'value',
+        'stage',
+        'probability',
+        'expected_close_date',
+        'proposal_path',
+        'owner_id',
+    ];
+
+    public function entity()
+    {
+        return $this->belongsTo(Entity::class);
+    }
+
+    public function person()
+    {
+        return $this->belongsTo(Person::class);
+    }
+
+    public function events()
+    {
+        return $this->morphMany(CalendarEvent::class, 'eventable');
+    }
+}
