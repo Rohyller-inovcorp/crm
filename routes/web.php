@@ -6,13 +6,9 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use App\Http\Controllers\DealController;
 use App\Http\Controllers\EntityController;
+use App\Http\Controllers\PersonController;
 Route::get('/', function () {
-    return Inertia::render('Welcome', [
-        'canLogin' => Route::has('login'),
-        'canRegister' => Route::has('register'),
-        'laravelVersion' => Application::VERSION,
-        'phpVersion' => PHP_VERSION,
-    ]);
+    return redirect()->route('dashboard');
 });
 
 Route::get('/dashboard', function () {
@@ -26,24 +22,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Módulos del CRM
     Route::resource('entities', EntityController::class);
-
-    
-    Route::get('/people', function () {
-        return Inertia::render('People/Index', [
-            'people' => \App\Models\Person::with('entity')->orderBy('name')->get()
-        ]);
-    });
-    Route::get('/people/create', function () {
-        return Inertia::render('People/Create', [
-            'entities' => \App\Models\Entity::orderBy('name')->get()
-        ]);
-    });
-    Route::get('/people/{person}/edit', function (\App\Models\Person $person) {
-        return Inertia::render('People/Edit', [
-            'person' => $person->load('entity'),
-            'entities' => \App\Models\Entity::orderBy('name')->get()
-        ]);
-    });
+    Route::resource('people', PersonController::class);
     
     Route::get('/deals', fn() => Inertia::render('Deals/Index'));
     Route::post('/deals/{deal}/proposal', [DealController::class, 'uploadProposal']);

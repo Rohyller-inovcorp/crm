@@ -18,13 +18,14 @@ class PersonController extends Controller
 
     public function __construct(private PersonService $service) {}
 
-    public function index()
-    {
-        return PersonResource::collection(
+   public function index()
+{
+    return inertia('People/Index', [
+        'people' => PersonResource::collection(
             $this->service->list(request()->all())
-        );
-    }
-
+        )
+    ]);
+}
     public function store(Request $request)
     {
         $data = $request->validate([
@@ -47,38 +48,42 @@ class PersonController extends Controller
 
         return redirect()->route('people.index');
     }
+    public function create()
+{
+    return inertia('People/Create', [
+        'entities' => \App\Models\Entity::orderBy('name')->get()
+    ]);
+}
 
+public function edit(Person $person)
+{
+    $this->authorize('view', $person);
+
+    return inertia('People/Edit', [
+        'person'   => new PersonResource($person->load('entity')),
+        'entities' => \App\Models\Entity::orderBy('name')->get()
+    ]);
+}
+
+public function update(UpdatePersonRequest $request, Person $person)
+{
+    $this->authorize('update', $person);
+
+    $oldValues = $person->getOriginal();
+    $person = $this->service->update($person, $request->validated());
+    $changes = $person->getChanges();
+
+    if (!empty($changes)) {
+        app(ActivityLogService::class)->record($person, 'updated', "Pessoa atualizada", $changes);
+    }
+
+    return redirect()->route('people.index'); // ← redirigir en vez de JSON
+}
 
     public function show(Person $person)
     {
         $this->authorize('view', $person);
         return new PersonResource($person->load('entity'));
-    }
-
-    public function update(UpdatePersonRequest $request, Person $person)
-    {
-        $this->authorize('update', $person);
-
-        // Capturar valores antigos antes da atualização
-        $oldValues = $person->getOriginal();
-
-        // Atualizar via service
-        $person = $this->service->update($person, $request->validated());
-
-        // Capturar apenas os campos que realmente mudaram
-        $changes = $person->getChanges();
-
-        // Registrar log somente se houve mudanças
-        if (!empty($changes)) {
-            app(ActivityLogService::class)->record(
-                $person,
-                'updated',
-                "Pessoa atualizada",
-                $changes
-            );
-        }
-
-        return new PersonResource($person);
     }
 
 
@@ -87,32 +92,5 @@ class PersonController extends Controller
         $this->authorize('delete', $person);
         $this->service->delete($person);
         return response()->noContent();
-    }
-
-
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create(array $data)
-    {
-        $person = Person::create($data);
-
-        app(\App\Services\ActivityLogService::class)->record(
-            $person,
-            'created',
-            "Pessoa criada: {$person->name}"
-        );
-
-        return $person;
-    }
-
-
-
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
-    {
-        //
     }
 }
