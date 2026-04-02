@@ -1,28 +1,50 @@
 <script setup>
-import AppLayout from '@/Layouts/AppLayout.vue'
-import { ref } from 'vue'
+import AppLayout from '@/Layouts/AuthenticatedLayout.vue'
+import { ref, shallowRef } from 'vue'
 import FullCalendar from '@fullcalendar/vue3'
 import dayGridPlugin from '@fullcalendar/daygrid'
 import timeGridPlugin from '@fullcalendar/timegrid'
+import ptLocale from '@fullcalendar/core/locales/pt'
 import interactionPlugin from '@fullcalendar/interaction'
-
-// Modal
+import axios from 'axios'
 import EventModal from './Partials/EventModal.vue'
-
-const events = ref([])
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/Components/ui/dialog'
+import { Button } from '@/Components/ui/button'
+const calendarRef = ref(null)
 const modalOpen = ref(false)
 const selectedEvent = ref(null)
 const selectedDate = ref(null)
 
-async function loadEvents(info) {
-  const url = `/api/calendar-events-range?start=${info.startStr}&end=${info.endStr}`
-  const res = await fetch(url)
-  events.value = await res.json()
+async function loadEvents(info, successCallback, failureCallback) {
+  try {
+    const params = new URLSearchParams({
+      start: info.startStr,
+      end: info.endStr
+    });
+
+    const res = await fetch(`/api/calendar-events-range?${params}`, {
+      headers: {
+        'Accept': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest'
+      }
+    });
+
+    const json = await res.json();
+
+    if (res.ok) {
+      successCallback(json.data || json);
+    } else {
+      console.error("Error de validación:", json.message);
+      failureCallback(new Error(json.message));
+    }
+  } catch (e) {
+    failureCallback(e);
+  }
 }
 
-function handleDateClick(info) {
+function handleSelectClick(info) {
   selectedEvent.value = null
-  selectedDate.value = info.dateStr
+  selectedDate.value = info.startStr
   modalOpen.value = true
 }
 
@@ -31,29 +53,57 @@ function handleEventClick(info) {
   selectedDate.value = null
   modalOpen.value = true
 }
+
+function onSaved() {
+  calendarRef.value?.getApi().refetchEvents()
+}
+
+const calendarOptions = shallowRef({
+  plugins: [dayGridPlugin, timeGridPlugin, interactionPlugin],
+  initialView: 'dayGridMonth',
+  locale: ptLocale,
+  height: 'calc(100vh - 140px)',
+  headerToolbar: {
+    left: 'prev,next today',
+    center: 'title',
+    right: 'dayGridMonth,timeGridWeek,timeGridDay',
+  },
+  events: loadEvents,
+  eventClick: handleEventClick,
+  select: handleSelectClick,
+  selectable: true,
+  eventTimeFormat: {
+    hour: '2-digit',
+    minute: '2-digit',
+    meridiem: false,
+  },
+})
+
 </script>
 
 <template>
   <AppLayout>
     <template #title>Calendário</template>
-
-    <FullCalendar
-      :plugins="[dayGridPlugin, timeGridPlugin, interactionPlugin]"
-      initial-view="dayGridMonth"
-      :events="events"
-      :eventClick="handleEventClick"
-      :dateClick="handleDateClick"
-      :datesSet="loadEvents"
-      height="auto"
-    />
-
-    <EventModal
-      v-if="modalOpen"
-      :open="modalOpen"
-      :event="selectedEvent"
-      :date="selectedDate"
-      @close="modalOpen = false"
-      @saved="loadEvents"
-    />
+    <div class="p-4">
+      <FullCalendar ref="calendarRef" :options="calendarOptions" />
+    </div>
   </AppLayout>
+
+  <Dialog :open="modalOpen" @update:open="modalOpen = $event">
+    <DialogContent>
+      <DialogHeader>
+        <DialogTitle>TEST</DialogTitle>
+      </DialogHeader>
+      <p>Si ves esto, el Dialog funciona</p>
+      <Button @click="modalOpen = false">Cerrar</Button>
+    </DialogContent>
+  </Dialog>
+
+  <EventModal
+    :open="modalOpen"
+    :event="selectedEvent"
+    :date="selectedDate"
+    @update:open="modalOpen = $event"
+    @saved="onSaved"
+  />
 </template>

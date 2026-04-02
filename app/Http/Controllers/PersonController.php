@@ -18,14 +18,14 @@ class PersonController extends Controller
 
     public function __construct(private PersonService $service) {}
 
-   public function index()
-{
-    return inertia('People/Index', [
-        'people' => PersonResource::collection(
-            $this->service->list(request()->all())
-        )
-    ]);
-}
+    public function index()
+    {
+        return inertia('People/Index', [
+            'people' => PersonResource::collection(
+                $this->service->list(request()->all())
+            )
+        ]);
+    }
     public function store(Request $request)
     {
         $data = $request->validate([
@@ -49,36 +49,29 @@ class PersonController extends Controller
         return redirect()->route('people.index');
     }
     public function create()
-{
-    return inertia('People/Create', [
-        'entities' => \App\Models\Entity::orderBy('name')->get()
-    ]);
-}
-
-public function edit(Person $person)
-{
-    $this->authorize('view', $person);
-
-    return inertia('People/Edit', [
-        'person'   => new PersonResource($person->load('entity')),
-        'entities' => \App\Models\Entity::orderBy('name')->get()
-    ]);
-}
-
-public function update(UpdatePersonRequest $request, Person $person)
-{
-    $this->authorize('update', $person);
-
-    $oldValues = $person->getOriginal();
-    $person = $this->service->update($person, $request->validated());
-    $changes = $person->getChanges();
-
-    if (!empty($changes)) {
-        app(ActivityLogService::class)->record($person, 'updated', "Pessoa atualizada", $changes);
+    {
+        return inertia('People/Create', [
+            'entities' => \App\Models\Entity::orderBy('name')->get()
+        ]);
     }
 
-    return redirect()->route('people.index'); // ← redirigir en vez de JSON
-}
+    public function edit(Person $person)
+    {
+        $this->authorize('view', $person);
+
+        return inertia('People/Edit', [
+            'person'   => new PersonResource($person->load('entity')),
+            'entities' => \App\Models\Entity::orderBy('name')->get()
+        ]);
+    }
+
+    public function update(UpdatePersonRequest $request, Person $person)
+    {
+        $this->authorize('update', $person);
+
+        $this->service->update($person, $request->validated());
+        return redirect()->route('people.index'); // ← redirigir en vez de JSON
+    }
 
     public function show(Person $person)
     {

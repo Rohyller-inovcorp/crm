@@ -87,20 +87,20 @@ class EntityController extends Controller
     /**
      * Show the form for editing the specified resource.
      */
-   public function edit(Entity $entity)
-{
-    $this->authorize('view', $entity);
+    public function edit(Entity $entity)
+    {
+        $this->authorize('view', $entity);
 
-    return inertia('Entities/Edit', [
-        'entity' => new EntityResource($entity)
-    ]);
-}
+        return inertia('Entities/Edit', [
+            'entity' => new EntityResource($entity)
+        ]);
+    }
 
-public function update(UpdateEntityRequest $request, Entity $entity)
-{
-    $this->authorize('update', $entity);
-    $this->service->update($entity, $request->validated());
+    public function update(UpdateEntityRequest $request, Entity $entity)
+    {
+        $this->authorize('update', $entity);
+        $this->service->update($entity, $request->validated());
 
-    return redirect()->route('entities.index');
-}
+        return redirect()->route('entities.index');
+    }
 }

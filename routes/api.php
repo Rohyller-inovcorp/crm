@@ -1,4 +1,5 @@
 <?php
+
 use App\Http\Controllers\EntityController;
 use App\Http\Controllers\PersonController;
 use App\Http\Controllers\DealController;
@@ -35,11 +36,13 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::apiResource('people', PersonController::class);
     Route::apiResource('deals', DealController::class);
     Route::apiResource('calendar-events', CalendarEventController::class);
+
     Route::get('/deals-kanban', [DealController::class, 'kanban']);
-    Route::get('/calendar-events-range', [CalendarEventController::class, 'calendar']);
+    Route::get('/calendar-events-range', [CalendarEventController::class, 'range']);
 
     Route::post('/calendar-events', [CalendarEventController::class, 'store']);
     Route::put('/calendar-events/{calendarEvent}', [CalendarEventController::class, 'update']);
     Route::delete('/calendar-events/{calendarEvent}', [CalendarEventController::class, 'destroy']);
     Route::get('/activity/{type}/{id}', [ActivityLogController::class, 'index']);
 });
+

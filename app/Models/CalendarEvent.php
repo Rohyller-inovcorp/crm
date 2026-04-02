@@ -4,9 +4,11 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use App\BelongsToTenant;
+
 class CalendarEvent extends Model
 {
     use BelongsToTenant;
+
     protected $fillable = [
         'tenant_id',
         'eventable_type',
@@ -19,6 +21,13 @@ class CalendarEvent extends Model
         'owner_id',
     ];
 
+    protected $casts = [
+        'start_at' => 'datetime',
+        'end_at'   => 'datetime',
+    ];
+
+    // ─── Relations ───────────────────────────────────────────────
+
     public function eventable()
     {
         return $this->morphTo();
@@ -27,5 +36,10 @@ class CalendarEvent extends Model
     public function attendees()
     {
         return $this->hasMany(CalendarEventAttendee::class);
+    }
+
+    public function owner()
+    {
+        return $this->belongsTo(User::class, 'owner_id');
     }
 }

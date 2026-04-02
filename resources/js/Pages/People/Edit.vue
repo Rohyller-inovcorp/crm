@@ -13,16 +13,16 @@ const props = defineProps({
 })
 
 const form = useForm({
-  entity_id: props.person.entity_id,
-  name: props.person.name,
-  email: props.person.email,
-  phone: props.person.phone,
-  position: props.person.position,
-  notes: props.person.notes
+  entity_id: props.person.data.entity_id,
+  name: props.person.data.name,
+  email: props.person.data.email,
+  phone: props.person.data.phone,
+  position: props.person.data.position,
+  notes: props.person.data.notes
 })
 
 function submit() {
-  form.put(`/people/${props.person.id}`)
+  form.put(`/people/${props.person.data.id}`)
 }
 </script>
 

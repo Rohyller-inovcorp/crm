@@ -7,6 +7,7 @@ use Inertia\Inertia;
 use App\Http\Controllers\DealController;
 use App\Http\Controllers\EntityController;
 use App\Http\Controllers\PersonController;
+use App\Http\Controllers\CalendarEventController;
 Route::get('/', function () {
     return redirect()->route('dashboard');
 });
@@ -23,11 +24,24 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Módulos del CRM
     Route::resource('entities', EntityController::class);
     Route::resource('people', PersonController::class);
-    
+
     Route::get('/deals', fn() => Inertia::render('Deals/Index'));
     Route::post('/deals/{deal}/proposal', [DealController::class, 'uploadProposal']);
     Route::post('/deals/{deal}/send-proposal', [DealController::class, 'sendProposal']);
-    Route::get('/calendar', fn() => Inertia::render('Calendar/Index'));
+
+    Route::get('/api/entities', fn() => \App\Models\Entity::select('id', 'name')->get());
+    Route::get('/api/people', fn() => \App\Models\Person::select('id', 'name')->get());
+    Route::get('/api/deals', fn() => \App\Models\Deal::select('id', 'title as name')->get());
+    // ── Calendário (página Inertia) ──────────────────────────────
+    Route::get('/calendar', fn() => Inertia::render('Calendar/Index'))->name('calendar');
+
+    // ── Calendário API (JSON) ────────────────────────────────────
+    Route::prefix('api')->name('api.')->group(function () {
+        Route::get('calendar-events-range', [CalendarEventController::class, 'range'])
+            ->name('calendar-events.range');
+
+        Route::apiResource('calendar-events', CalendarEventController::class);
+    });
 });
 
-require __DIR__.'/auth.php';
+require __DIR__ . '/auth.php';

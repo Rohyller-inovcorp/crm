@@ -2,7 +2,6 @@
 import { ref, watch } from 'vue'
 import { useForm } from '@inertiajs/vue3'
 
-// ShadcnVue
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/Components/ui/dialog'
 import { Button } from '@/Components/ui/button'
 import { Input } from '@/Components/ui/input'
@@ -15,7 +14,7 @@ const props = defineProps({
   date: String
 })
 
-const emit = defineEmits(['close', 'saved'])
+const emit = defineEmits(['update:open', 'saved'])
 
 const form = useForm({
   title: '',
@@ -28,40 +27,105 @@ const form = useForm({
   attendees: []
 })
 
-watch(() => props.event, (ev) => {
-  if (ev) {
-    form.title = ev.title
-    form.description = ev.description
-    form.start_at = ev.start_at
-    form.end_at = ev.end_at
-    form.location = ev.location
-    form.eventable_type = ev.eventable_type
-    form.eventable_id = ev.eventable_id
-  } else if (props.date) {
-    form.start_at = props.date
-    form.end_at = props.date
+const relatedOptions = ref([])
+
+async function loadRelated(type) {
+  relatedOptions.value = []
+  form.eventable_id = ''
+  const map = { entity: '/api/entities', person: '/api/people', deal: '/api/deals' }
+  if (!map[type]) return
+  const res = await fetch(map[type], {
+    headers: {
+      'Accept': 'application/json',
+      'X-Requested-With': 'XMLHttpRequest',
+      'X-XSRF-TOKEN': decodeURIComponent(document.cookie.match(/XSRF-TOKEN=([^;]+)/)?.[1] ?? '')
+    },
+    credentials: 'include'
+  })
+  const json = await res.json()
+  relatedOptions.value = json.data ?? json
+}
+
+watch(() => form.eventable_type, (type) => {
+  loadRelated(type)
+})
+
+watch(() => props.open, (isOpen) => {
+  if (isOpen) {
+    if (props.event) {
+      form.title = props.event.title ?? ''
+      form.description = props.event.description ?? ''
+      form.start_at = formatForInput(props.event.start_at)
+      form.end_at = formatForInput(props.event.end_at)
+      form.location = props.event.location ?? ''
+      form.eventable_type = props.event.eventable_type ?? 'entity'
+      form.eventable_id = String(props.event.eventable_id ?? '')
+    } else {
+      form.title = ''
+      form.description = ''
+      form.start_at = ''
+      form.end_at = ''
+      form.location = ''
+      form.eventable_type = 'entity'
+      form.eventable_id = ''
+      form.attendees = []
+      if (props.date) {
+        form.start_at = formatForInput(props.date)
+        form.end_at = formatForInput(props.date)
+      }
+    }
+    loadRelated(form.eventable_type)
   }
 })
 
-function save() {
+function close() {
+  emit('update:open', false)
+}
+
+async function save() {
   const url = props.event
-    ? `/api/calendar-events/${props.event.id}`
+    ? `/api/calendar-events/${props.event.data.id}`
     : '/api/calendar-events'
 
-  const method = props.event ? form.put : form.post
+  const method = props.event ? 'PUT' : 'POST'
 
-  method(url, {
-    onSuccess: () => {
-      emit('saved')
-      emit('close')
-    }
+  const res = await fetch(url, {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+      'X-Requested-With': 'XMLHttpRequest',
+      'X-XSRF-TOKEN': decodeURIComponent(document.cookie.match(/XSRF-TOKEN=([^;]+)/)?.[1] ?? '')
+    },
+    credentials: 'include',
+    body: JSON.stringify({
+      title: form.title,
+      description: form.description,
+      start_at: form.start_at,
+      end_at: form.end_at,
+      location: form.location,
+      eventable_type: form.eventable_type,
+      eventable_id: form.eventable_id,
+      attendees: form.attendees
+    })
   })
+
+  if (res.ok) {
+    emit('saved')
+    close()
+  } else {
+    const json = await res.json()
+    console.error('Error:', json)
+  }
+}
+function formatForInput(dateStr) {
+  return dateStr?.slice(0, 16).replace(' ', 'T')
 }
 </script>
 
 <template>
-  <Dialog :open="open" @close="emit('close')">
-    <DialogContent class="max-w-lg">
+  <Dialog :open="open" @update:open="emit('update:open', $event)">
+    <DialogContent class="max-w-lg bg-white p-4 border rounded">
       <DialogHeader>
         <DialogTitle>{{ props.event ? 'Editar Evento' : 'Novo Evento' }}</DialogTitle>
       </DialogHeader>
@@ -90,7 +154,7 @@ function save() {
         <div>
           <Label>Relacionado a</Label>
           <Select v-model="form.eventable_type">
-            <SelectTrigger>
+            <SelectTrigger class="w-full">
               <SelectValue placeholder="Tipo" />
             </SelectTrigger>
             <SelectContent>
@@ -101,14 +165,32 @@ function save() {
           </Select>
         </div>
 
-        <div>
-          <Label>ID Relacionado</Label>
-          <Input v-model="form.eventable_id" />
+        <div v-if="relatedOptions.length > 0">
+          <Label>{{ form.eventable_type === 'entity' ? 'Entidade' : form.eventable_type === 'person' ? 'Pessoa' : 'Negócio' }}</Label>
+          <Select v-model="form.eventable_id">
+            <SelectTrigger class="w-full">
+              <SelectValue placeholder="Selecionar..." />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem
+                v-for="item in relatedOptions"
+                :key="item.id"
+                :value="String(item.id)"
+              >
+                {{ item.name }}
+              </SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div v-else-if="form.eventable_type">
+          <Label>Relacionado</Label>
+          <p class="text-sm text-muted-foreground">A carregar...</p>
         </div>
       </div>
 
       <DialogFooter>
-        <Button variant="outline" @click="emit('close')">Cancelar</Button>
+        <Button variant="outline" @click="close">Cancelar</Button>
         <Button @click="save" :disabled="form.processing">Guardar</Button>
       </DialogFooter>
     </DialogContent>
