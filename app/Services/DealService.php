@@ -5,11 +5,16 @@ namespace App\Services;
 use App\Models\Deal;
 use Illuminate\Support\Facades\Auth;
 use App\Http\Resources\DealResource;
+
 class DealService
 {
+    /**
+     * Lista paginada com filtros
+     */
     public function list(array $filters = [])
     {
         return Deal::query()
+            ->where('tenant_id', Auth::user()->tenant_id)
             ->with(['entity', 'person', 'owner'])
             ->when($filters['search'] ?? null, function ($q, $search) {
                 $q->where('title', 'like', "%$search%");
@@ -21,12 +26,15 @@ class DealService
             ->paginate(20);
     }
 
+    /**
+     * Criação de negócio
+     */
     public function create(array $data): Deal
     {
-        // owner_id sempre é o user autenticado
-        $data['owner_id'] = Auth::user()->id;
+        $data['tenant_id'] = Auth::user()->tenant_id;
+        $data['owner_id']  = Auth::id();
 
-        // probability automática se não vier
+        // probabilidade automática se não vier
         if (!isset($data['probability'])) {
             $data['probability'] = $this->defaultProbability($data['stage']);
         }
@@ -34,54 +42,69 @@ class DealService
         return Deal::create($data);
     }
 
+    /**
+     * Atualização de negócio
+     */
     public function update(Deal $deal, array $data): Deal
     {
+        // probabilidade automática ao mudar de etapa
         if (isset($data['stage']) && !isset($data['probability'])) {
             $data['probability'] = $this->defaultProbability($data['stage']);
         }
 
         $deal->update($data);
+
         return $deal;
     }
 
+    /**
+     * Remoção de negócio
+     */
     public function delete(Deal $deal): void
     {
         $deal->delete();
     }
 
+    /**
+     * Probabilidade padrão por etapa
+     */
     private function defaultProbability(string $stage): int
     {
         return match ($stage) {
-            'Lead'        => 10,
-            'Proposta'    => 40,
-            'Negociação'  => 70,
-            'Ganho'       => 100,
-            'Perdido'     => 0,
+            'lead'        => 10,
+            'proposta'    => 40,
+            'negociacao'  => 70,
+            'follow_up'   => 50,
+            'ganho'       => 100,
+            'perdido'     => 0,
             default       => 0,
         };
     }
+
+    /**
+     * Dados para o Kanban
+     */
     public function kanban(array $filters = [])
-{
-    $query = Deal::query()
-        ->with(['entity', 'person', 'owner'])
-        ->when($filters['entity_id'] ?? null, fn($q, $id) => $q->where('entity_id', $id))
-        ->when($filters['owner_id'] ?? null, fn($q, $id) => $q->where('owner_id', $id));
+    {
+        $query = Deal::query()
+            ->where('tenant_id', Auth::user()->tenant_id)
+            ->with(['entity', 'person', 'owner'])
+            ->when($filters['entity_id'] ?? null, fn($q, $id) => $q->where('entity_id', $id))
+            ->when($filters['owner_id'] ?? null, fn($q, $id) => $q->where('owner_id', $id));
 
-    $stages = ['Lead', 'Proposta', 'Negociação', 'Ganho', 'Perdido'];
+        $stages = ['lead', 'proposta', 'negociacao', 'follow_up', 'ganho', 'perdido'];
 
-    $result = [];
+        $result = [];
 
-    foreach ($stages as $stage) {
-        $result[] = [
-            'stage' => $stage,
-            'deals' => DealResource::collection(
-                (clone $query)->where('stage', $stage)->orderBy('created_at')->get()
-            ),
-        ];
+        foreach ($stages as $stage) {
+            $result[$stage] = DealResource::collection(
+                (clone $query)
+                    ->where('stage', $stage)
+                    ->orderBy('created_at')
+                    ->get()
+            );
+        }
+
+        return $result;
     }
-
-    return $result;
-}
-
-
 }

@@ -83,8 +83,9 @@ function close() {
 }
 
 async function save() {
+  // .data.
   const url = props.event
-    ? `/api/calendar-events/${props.event.data.id}`
+    ? `/api/calendar-events/${props.event.id}`
     : '/api/calendar-events'
 
   const method = props.event ? 'PUT' : 'POST'

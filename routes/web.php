@@ -8,6 +8,7 @@ use App\Http\Controllers\DealController;
 use App\Http\Controllers\EntityController;
 use App\Http\Controllers\PersonController;
 use App\Http\Controllers\CalendarEventController;
+
 Route::get('/', function () {
     return redirect()->route('dashboard');
 });
@@ -24,14 +25,48 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Módulos del CRM
     Route::resource('entities', EntityController::class);
     Route::resource('people', PersonController::class);
+    Route::resource('deals', DealController::class);
 
-    Route::get('/deals', fn() => Inertia::render('Deals/Index'));
-    Route::post('/deals/{deal}/proposal', [DealController::class, 'uploadProposal']);
-    Route::post('/deals/{deal}/send-proposal', [DealController::class, 'sendProposal']);
 
+    // Kanban JSON
+    Route::get('/api/deals-kanban', function () {
+        return app(\App\Services\DealService::class)->kanban();
+    })->middleware('auth');
+
+    // Mover negócio
+    Route::put('/deals/{deal}/move', function (\App\Models\Deal $deal) {
+        $oldStage = $deal->stage;
+        $newStage = request('stage');
+
+        $deal->update([
+            'stage' => $newStage,
+            'probability' => match ($newStage) {
+                'lead'        => 10,
+                'proposta'    => 40,
+                'negociacao'  => 70,
+                'follow_up'   => 50,
+                'ganho'       => 100,
+                'perdido'     => 0,
+                default       => 0,
+            }
+        ]);
+
+        app(\App\Services\ActivityLogService::class)->record(
+            $deal,
+            'stage_changed',
+            "Mudou de {$oldStage} para {$newStage}",
+            ['from' => $oldStage, 'to' => $newStage]
+        );
+
+        return response()->json(['success' => true]);
+    });
+
+    // routes api
     Route::get('/api/entities', fn() => \App\Models\Entity::select('id', 'name')->get());
     Route::get('/api/people', fn() => \App\Models\Person::select('id', 'name')->get());
     Route::get('/api/deals', fn() => \App\Models\Deal::select('id', 'title as name')->get());
+
+
     // ── Calendário (página Inertia) ──────────────────────────────
     Route::get('/calendar', fn() => Inertia::render('Calendar/Index'))->name('calendar');
 

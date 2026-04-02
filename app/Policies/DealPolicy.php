@@ -4,55 +4,39 @@ namespace App\Policies;
 
 use App\Models\Deal;
 use App\Models\User;
-use Illuminate\Auth\Access\Response;
 
 class DealPolicy
 {
-    /**
-     * Determine whether the user can view any models.
-     */
     public function viewAny(User $user): bool
     {
-        return false;
+        return true; // pode listar negócios do tenant
     }
 
-    /**
-     * Determine whether the user can view the model.
-     */
-    public function view(User $user, Deal $deal)
+    public function view(User $user, Deal $deal): bool
     {
         return $user->tenant_id === $deal->tenant_id;
     }
 
-    public function update(User $user, Deal $deal)
-    {
-        return $user->tenant_id === $deal->tenant_id;
-    }
-
-    public function delete(User $user, Deal $deal)
-    {
-        return $user->tenant_id === $deal->tenant_id;
-    }
-
-    /**
-     * Determine whether the user can create models.
-     */
     public function create(User $user): bool
     {
-        return false;
+        return true; // qualquer user do tenant pode criar
     }
 
-    /**
-     * Determine whether the user can restore the model.
-     */
+    public function update(User $user, Deal $deal): bool
+    {
+        return $user->tenant_id === $deal->tenant_id;
+    }
+
+    public function delete(User $user, Deal $deal): bool
+    {
+        return $user->tenant_id === $deal->tenant_id;
+    }
+
     public function restore(User $user, Deal $deal): bool
     {
         return false;
     }
 
-    /**
-     * Determine whether the user can permanently delete the model.
-     */
     public function forceDelete(User $user, Deal $deal): bool
     {
         return false;

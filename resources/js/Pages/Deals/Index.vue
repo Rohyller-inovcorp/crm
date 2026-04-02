@@ -1,26 +1,24 @@
 <script setup>
-import AppLayout from '@/Layouts/AppLayout.vue'
+import AppLayout from '@/Layouts/AuthenticatedLayout.vue'
 import { ref, onMounted } from 'vue'
 import { router } from '@inertiajs/vue3'
+import DealCard from '@/Components/Deals/DealCard.vue'
 
-// ShadcnVue
 import { Card, CardHeader, CardTitle, CardContent } from '@/Components/ui/card'
 import { ScrollArea } from '@/Components/ui/scroll-area'
 import { Badge } from '@/Components/ui/badge'
-import { Button } from '@/Components/ui/button'
 
-const columns = ref([])
+const columns = ref({})
 
 async function loadKanban() {
   const res = await fetch('/api/deals-kanban', {
-    headers: { 'Accept': 'application/json' }
+    headers: { Accept: 'application/json' },
   })
   columns.value = await res.json()
 }
 
 onMounted(loadKanban)
 
-// Drag & Drop
 let draggedDeal = null
 
 function dragStart(deal) {
@@ -30,11 +28,22 @@ function dragStart(deal) {
 function drop(stage) {
   if (!draggedDeal) return
 
-  router.put(`/api/deals/${draggedDeal.id}/move`, { stage }, {
-    onSuccess: () => loadKanban()
-  })
+  router.put(
+    `/api/deals/${draggedDeal.id}/move`,
+    { stage },
+    {
+      onSuccess: () => loadKanban(),
+    },
+  )
 
   draggedDeal = null
+}
+
+// Helper para label bonito
+function stageLabel(stage) {
+  return stage
+    .replace('_', ' ')
+    .replace(/\b\w/g, (l) => l.toUpperCase())
 }
 </script>
 
@@ -42,39 +51,31 @@ function drop(stage) {
   <AppLayout>
     <template #title>Negócios (Kanban)</template>
 
-    <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
-      <div
-        v-for="col in columns"
-        :key="col.stage"
-        class="bg-muted rounded-lg p-3 flex flex-col"
-        @dragover.prevent
-        @drop="drop(col.stage)"
-      >
-        <h2 class="font-semibold mb-3">{{ col.stage }}</h2>
+    <div class="p-4">
+      <div class="mb-4 flex items-center justify-between">
+        <h1 class="text-2xl font-bold">Pipeline de Negócios</h1>
+        <Button asChild>
+          <a href="/deals/create">+ Nuevo Negocio</a>
+        </Button>
+      </div>
 
-        <ScrollArea class="flex-1 space-y-3">
-          <Card
-            v-for="deal in col.deals"
-            :key="deal.id"
-            class="cursor-move"
-            draggable="true"
-            @dragstart="dragStart(deal)"
-          >
-            <CardHeader>
-              <CardTitle class="text-base">{{ deal.title }}</CardTitle>
-            </CardHeader>
+      <div class="grid grid-cols-1 md:grid-cols-6 gap-4">
+        <div v-for="(deals, stage) in columns" :key="stage" class="bg-muted rounded-lg p-3 flex flex-col h-[80vh]"
+          @dragover.prevent @drop="drop(stage)">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="font-semibold text-sm uppercase tracking-wide">
+              {{ stageLabel(stage) }}
+            </h2>
 
-            <CardContent class="space-y-2">
-              <div class="text-sm text-muted-foreground">
-                {{ deal.entity?.name }}
-              </div>
-
-              <Badge variant="secondary">
-                € {{ deal.value }}
-              </Badge>
-            </CardContent>
-          </Card>
-        </ScrollArea>
+            <Badge variant="secondary">
+              {{ deals.length }}
+            </Badge>
+          </div>
+          
+          <ScrollArea class="flex-1 space-y-3 pr-2">
+            <DealCard v-for="deal in deals" :key="deal.id" :deal="deal" :onDragStart="dragStart" />
+          </ScrollArea>
+        </div>
       </div>
     </div>
   </AppLayout>

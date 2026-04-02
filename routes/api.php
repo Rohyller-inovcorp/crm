@@ -11,16 +11,20 @@ use App\Http\Controllers\ActivityLogController;
 Route::put('/deals/{deal}/move', function (\App\Models\Deal $deal) {
     $oldStage = $deal->stage;
     $newStage = request('stage');
+
     $deal->update([
-        'stage' => request('stage'),
-        'probability' => match (request('stage')) {
-            'Lead' => 10,
-            'Proposta' => 40,
-            'Negociação' => 70,
-            'Ganho' => 100,
-            'Perdido' => 0,
+        'stage' => $newStage,
+        'probability' => match ($newStage) {
+            'lead'        => 10,
+            'proposta'    => 40,
+            'negociacao'  => 70,
+            'follow_up'   => 50,
+            'ganho'       => 100,
+            'perdido'     => 0,
+            default       => 0,
         }
     ]);
+
     // Registrar log
     app(\App\Services\ActivityLogService::class)->record(
         $deal,
@@ -28,8 +32,10 @@ Route::put('/deals/{deal}/move', function (\App\Models\Deal $deal) {
         "Mudou de {$oldStage} para {$newStage}",
         ['from' => $oldStage, 'to' => $newStage]
     );
+
     return response()->json(['success' => true]);
-})->middleware('auth:sanctum');
+})->middleware('auth');
+
 
 Route::middleware(['auth:sanctum'])->group(function () {
     Route::apiResource('entities', EntityController::class);

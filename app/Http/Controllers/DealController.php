@@ -2,122 +2,123 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
 use App\Models\Deal;
-use App\Services\DealService;
-use App\Http\Resources\DealResource;
+use App\Models\Entity;
+use App\Models\Person;
+use Illuminate\Http\Request;
 use App\Http\Requests\StoreDealRequest;
 use App\Http\Requests\UpdateDealRequest;
+use App\Http\Resources\DealResource;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
-use App\Services\ActivityLogService;
-use Illuminate\Support\Facades\Mail;
-use App\Mail\ProposalMail;
+
 class DealController extends Controller
 {
     use AuthorizesRequests;
-
-    public function __construct(private DealService $service) {}
-
     public function index()
     {
-        return DealResource::collection(
-            $this->service->list(request()->all())
-        );
+        return inertia('Deals/Index', [
+            'deals' => DealResource::collection(
+                Deal::with(['entity', 'person', 'owner'])
+                    ->where('tenant_id', Auth::user()->tenant_id)
+                    ->orderBy('created_at', 'desc')
+                    ->get()
+            ),
+            'stages' => [
+                'lead',
+                'proposta',
+                'negociacao',
+                'follow_up',
+                'ganho',
+                'perdido',
+            ],
+        ]);
     }
 
-    public function store(StoreDealRequest $request)
+    public function create()
     {
-        $deal = $this->service->create($request->validated());
-        return new DealResource($deal);
+        return inertia('Deals/Create', [
+            'entities' => Entity::select('id', 'name')
+                ->where('tenant_id', Auth::user()->tenant_id)
+                ->get(),
+
+            'people' => Person::select('id', 'name', 'entity_id')
+                ->where('tenant_id', Auth::user()->tenant_id)
+                ->get(),
+        ]);
     }
 
-    public function show(Deal $deal)
+  public function store(Request $request)
+{
+    $validated = $request->validate([
+        'title' => 'required|string|max:255',
+        'entity_id' => 'nullable|exists:entities,id',
+        'person_id' => 'nullable|exists:people,id',
+        'value' => 'nullable|numeric',
+        'stage' => 'required|string',
+        'owner_id' => 'required|exists:users,id',
+        'notes' => 'nullable|string',
+    ]);
+
+    $validated['tenant_id'] = Auth::user()->tenant_id;
+
+    Deal::create($validated);
+
+    return redirect()->route('deals.index');
+}
+
+
+    public function edit(Deal $deal)
     {
         $this->authorize('view', $deal);
-        return new DealResource($deal->load(['entity', 'person', 'owner']));
+
+        return inertia('Deals/Edit', [
+            'deal' => new DealResource($deal->load(['entity', 'person', 'owner'])),
+
+            'entities' => Entity::select('id', 'name')
+                ->where('tenant_id', Auth::user()->tenant_id)
+                ->get(),
+
+            'people' => Person::select('id', 'name', 'entity_id')
+                ->where('tenant_id', Auth::user()->tenant_id)
+                ->get(),
+        ]);
     }
 
-    public function update(UpdateDealRequest $request, Deal $deal)
-    {
-        $this->authorize('update', $deal);
-        $deal = $this->service->update($deal, $request->validated());
-        return new DealResource($deal);
-    }
+   public function update(Request $request, Deal $deal)
+{
+    $validated = $request->validate([
+        'title' => 'required|string|max:255',
+        'entity_id' => 'nullable|exists:entities,id',
+        'person_id' => 'nullable|exists:people,id',
+        'value' => 'nullable|numeric',
+        'stage' => 'required|string',
+        'owner_id' => 'required|exists:users,id',
+        'notes' => 'nullable|string',
+    ]);
+
+    $deal->update($validated);
+
+    return redirect()->route('deals.index');
+}
+
 
     public function destroy(Deal $deal)
     {
         $this->authorize('delete', $deal);
-        $this->service->delete($deal);
-        return response()->noContent();
+
+        $deal->delete();
+
+        return redirect()->route('deals.index')
+            ->with('success', 'Negócio removido.');
     }
-
-
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
+    public function kanban(Request $request)
     {
-        //
-    }
+        $filters = $request->only(['entity_id', 'owner_id']);
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
-    {
-        //
-    }
-    public function kanban()
-    {
-        $this->authorize('viewAny', Deal::class);
-
-        return response()->json(
-            $this->service->kanban(request()->all())
-        );
-    }
-    public function uploadProposal(Request $request, Deal $deal)
-    {
-        $this->authorize('update', $deal);
-
-        $request->validate([
-            'proposal' => 'required|file|mimes:pdf,doc,docx|max:5120'
+        return inertia('Deals/Kanban', [
+            'stages' => ['lead', 'proposta', 'negociacao', 'follow_up', 'ganho', 'perdido'],
+            'deals'  => app(\App\Services\DealService::class)->kanban($filters),
         ]);
-
-        $path = $request->file('proposal')->store('proposals', 'public');
-
-        $deal->update([
-            'proposal_path' => $path
-        ]);
-
-        // Log
-        app(ActivityLogService::class)->record(
-            $deal,
-            'proposal_uploaded',
-            "Proposta carregada"
-        );
-
-        return back()->with('success', 'Proposta carregada com sucesso.');
     }
-    public function sendProposal(Request $request, Deal $deal)
-{
-    $this->authorize('update', $deal);
-
-    $data = $request->validate([
-        'to' => 'required|email',
-        'subject' => 'required|string',
-        'message' => 'required|string',
-    ]);
-
-    Mail::to($data['to'])->send(new ProposalMail($deal, $data));
-
-    // Log
-    app(ActivityLogService::class)->record(
-        $deal,
-        'proposal_sent',
-        "Proposta enviada para {$data['to']}"
-    );
-
-    return back()->with('success', 'Proposta enviada com sucesso.');
-}
-
 }
