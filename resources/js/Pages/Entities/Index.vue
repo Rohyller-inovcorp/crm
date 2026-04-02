@@ -1,6 +1,6 @@
 <script setup>
 import AppLayout from '@/Layouts/AuthenticatedLayout.vue'
-import { Link, useForm } from '@inertiajs/vue3'
+import { Link, router, useForm } from '@inertiajs/vue3'
 
 // ShadcnVue
 import { Button } from '@/Components/ui/button'
@@ -87,7 +87,7 @@ function clearFilters() {
       </TableHeader>
 
       <TableBody>
-        <TableRow v-for="entity in entities.data" :key="entity.id">
+        <TableRow v-for="entity in entities.data" :key="entity.id" class="cursor-pointer hover:bg-muted/50 transition" @click="router.get(router.get(`/entities/${entity.id}`))">
           <TableCell>{{ entity.name }}</TableCell>
           <TableCell>{{ entity.email }}</TableCell>
           <TableCell>{{ entity.phone }}</TableCell>

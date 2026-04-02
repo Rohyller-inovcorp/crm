@@ -62,9 +62,15 @@ class EntityController extends Controller
 
     public function show(Entity $entity)
     {
-        $this->authorize('view', $entity);
-        return new EntityResource($entity);
+        return inertia('Entities/Show', [
+            'entity' => $entity,
+            'deals' => $entity->deals()
+                ->with('owner')
+                ->orderBy('created_at', 'desc')
+                ->get()
+        ]);
     }
+
 
     public function destroy(Entity $entity)
     {
