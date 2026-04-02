@@ -15,25 +15,20 @@ use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 class DealController extends Controller
 {
     use AuthorizesRequests;
-    public function index()
-    {
-        return inertia('Deals/Index', [
-            'deals' => DealResource::collection(
-                Deal::with(['entity', 'person', 'owner'])
-                    ->where('tenant_id', Auth::user()->tenant_id)
-                    ->orderBy('created_at', 'desc')
-                    ->get()
-            ),
-            'stages' => [
-                'lead',
-                'proposta',
-                'negociacao',
-                'follow_up',
-                'ganho',
-                'perdido',
-            ],
-        ]);
-    }
+public function index(Request $request)
+{
+    $filters = $request->only(['owner_id', 'min_value', 'max_value', 'date_from', 'date_to']);
+
+    return inertia('Deals/Index', [
+        'deals'   => app(\App\Services\DealService::class)->kanban($filters),
+        'stages'  => ['lead', 'proposta', 'negociacao', 'follow_up', 'ganho', 'perdido'],
+        'users'   => \App\Models\User::select('id', 'name')
+                        ->where('tenant_id', Auth::user()->tenant_id)
+                        ->orderBy('name')
+                        ->get(),
+        'filters' => $filters,
+    ]);
+}
 
     public function create()
     {
@@ -48,24 +43,24 @@ class DealController extends Controller
         ]);
     }
 
-  public function store(Request $request)
-{
-    $validated = $request->validate([
-        'title' => 'required|string|max:255',
-        'entity_id' => 'nullable|exists:entities,id',
-        'person_id' => 'nullable|exists:people,id',
-        'value' => 'nullable|numeric',
-        'stage' => 'required|string',
-        'owner_id' => 'required|exists:users,id',
-        'notes' => 'nullable|string',
-    ]);
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'title' => 'required|string|max:255',
+            'entity_id' => 'nullable|exists:entities,id',
+            'person_id' => 'nullable|exists:people,id',
+            'value' => 'nullable|numeric',
+            'stage' => 'required|string',
+            'owner_id' => 'required|exists:users,id',
+            'notes' => 'nullable|string',
+        ]);
 
-    $validated['tenant_id'] = Auth::user()->tenant_id;
+        $validated['tenant_id'] = Auth::user()->tenant_id;
 
-    Deal::create($validated);
+        Deal::create($validated);
 
-    return redirect()->route('deals.index');
-}
+        return redirect()->route('deals.index');
+    }
 
 
     public function edit(Deal $deal)
@@ -85,22 +80,22 @@ class DealController extends Controller
         ]);
     }
 
-   public function update(Request $request, Deal $deal)
-{
-    $validated = $request->validate([
-        'title' => 'required|string|max:255',
-        'entity_id' => 'nullable|exists:entities,id',
-        'person_id' => 'nullable|exists:people,id',
-        'value' => 'nullable|numeric',
-        'stage' => 'required|string',
-        'owner_id' => 'required|exists:users,id',
-        'notes' => 'nullable|string',
-    ]);
+    public function update(Request $request, Deal $deal)
+    {
+        $validated = $request->validate([
+            'title' => 'required|string|max:255',
+            'entity_id' => 'nullable|exists:entities,id',
+            'person_id' => 'nullable|exists:people,id',
+            'value' => 'nullable|numeric',
+            'stage' => 'required|string',
+            'owner_id' => 'required|exists:users,id',
+            'notes' => 'nullable|string',
+        ]);
 
-    $deal->update($validated);
+        $deal->update($validated);
 
-    return redirect()->route('deals.index');
-}
+        return redirect()->route('deals.index');
+    }
 
 
     public function destroy(Deal $deal)
@@ -114,11 +109,16 @@ class DealController extends Controller
     }
     public function kanban(Request $request)
     {
-        $filters = $request->only(['entity_id', 'owner_id']);
+        $filters = $request->only(['entity_id', 'owner_id', 'min_value', 'max_value', 'date_from', 'date_to']);
 
-        return inertia('Deals/Kanban', [
-            'stages' => ['lead', 'proposta', 'negociacao', 'follow_up', 'ganho', 'perdido'],
-            'deals'  => app(\App\Services\DealService::class)->kanban($filters),
+        return inertia('Deals/Index', [  // o 'Deals/Kanban' según tu ruta
+            'stages'  => ['lead', 'proposta', 'negociacao', 'follow_up', 'ganho', 'perdido'],
+            'deals'   => app(\App\Services\DealService::class)->kanban($filters),
+            'users'   => \App\Models\User::select('id', 'name')
+                ->where('tenant_id', Auth::user()->tenant_id)
+                ->orderBy('name')
+                ->get(),
+            'filters' => $filters, // para repopular los inputs al volver
         ]);
     }
 }

@@ -90,19 +90,21 @@ class DealService
             ->where('tenant_id', Auth::user()->tenant_id)
             ->with(['entity', 'person', 'owner'])
             ->when($filters['entity_id'] ?? null, fn($q, $id) => $q->where('entity_id', $id))
-            ->when($filters['owner_id'] ?? null, fn($q, $id) => $q->where('owner_id', $id));
+            ->when($filters['owner_id']  ?? null, fn($q, $id) => $q->where('owner_id', $id))
+            ->when($filters['min_value'] ?? null, fn($q, $v)  => $q->where('value', '>=', $v))
+            ->when($filters['max_value'] ?? null, fn($q, $v)  => $q->where('value', '<=', $v))
+            ->when($filters['date_from'] ?? null, fn($q, $d)  => $q->whereDate('expected_close_date', '>=', $d))
+            ->when($filters['date_to']   ?? null, fn($q, $d)  => $q->whereDate('expected_close_date', '<=', $d));
 
         $stages = ['lead', 'proposta', 'negociacao', 'follow_up', 'ganho', 'perdido'];
 
         $result = [];
-
         foreach ($stages as $stage) {
-            $result[$stage] = DealResource::collection(
-                (clone $query)
-                    ->where('stage', $stage)
-                    ->orderBy('created_at')
-                    ->get()
-            );
+            $result[$stage] = (clone $query)
+    ->where('stage', $stage)
+    ->orderBy('created_at')
+    ->get()
+    ->map(fn($deal) => (new DealResource($deal))->toArray(request()));
         }
 
         return $result;
