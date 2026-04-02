@@ -34,7 +34,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     })->middleware('auth');
 
     // Mover negócio
-    Route::put('/deals/{deal}/move', function (\App\Models\Deal $deal) {
+    Route::put('/api/deals/{deal}/move', function (\App\Models\Deal $deal) {
         $oldStage = $deal->stage;
         $newStage = request('stage');
 

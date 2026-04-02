@@ -44,6 +44,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::apiResource('calendar-events', CalendarEventController::class);
 
     Route::get('/deals-kanban', [DealController::class, 'kanban']);
+    
     Route::get('/calendar-events-range', [CalendarEventController::class, 'range']);
 
     Route::post('/calendar-events', [CalendarEventController::class, 'store']);

@@ -1,18 +1,19 @@
 <script setup>
 import AppLayout from '@/Layouts/AuthenticatedLayout.vue'
 import { ref, onMounted } from 'vue'
-import { router } from '@inertiajs/vue3'
+import { router, usePage } from '@inertiajs/vue3'
 import DealCard from '@/Components/Deals/DealCard.vue'
-
+import { Button } from '@/Components/ui/button'
 import { Card, CardHeader, CardTitle, CardContent } from '@/Components/ui/card'
 import { ScrollArea } from '@/Components/ui/scroll-area'
 import { Badge } from '@/Components/ui/badge'
 
 const columns = ref({})
-
+const page = usePage()
 async function loadKanban() {
   const res = await fetch('/api/deals-kanban', {
     headers: { Accept: 'application/json' },
+    credentials: 'include', // ← AÑADE ESTO
   })
   columns.value = await res.json()
 }
@@ -25,20 +26,26 @@ function dragStart(deal) {
   draggedDeal = deal
 }
 
-function drop(stage) {
-  if (!draggedDeal) return
+async function drop(stage, event) {
+  event.preventDefault()
+  const dealId = event.dataTransfer.getData('dealId')
+  if (!dealId) return
 
-  router.put(
-    `/api/deals/${draggedDeal.id}/move`,
-    { stage },
-    {
-      onSuccess: () => loadKanban(),
+  await fetch(`/api/deals/${dealId}/move`, {
+    method: 'PUT',
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRF-TOKEN': page.props.auth.token ?? document.cookie
+        .split('; ')
+        .find(r => r.startsWith('XSRF-TOKEN='))
+        ?.split('=')[1] ?? '',
     },
-  )
+    body: JSON.stringify({ stage }),
+  })
 
-  draggedDeal = null
+  await loadKanban()
 }
-
 // Helper para label bonito
 function stageLabel(stage) {
   return stage
@@ -61,7 +68,7 @@ function stageLabel(stage) {
 
       <div class="grid grid-cols-1 md:grid-cols-6 gap-4">
         <div v-for="(deals, stage) in columns" :key="stage" class="bg-muted rounded-lg p-3 flex flex-col h-[80vh]"
-          @dragover.prevent @drop="drop(stage)">
+          @dragover.prevent @drop="drop(stage, $event)">
           <div class="flex items-center justify-between mb-3">
             <h2 class="font-semibold text-sm uppercase tracking-wide">
               {{ stageLabel(stage) }}
@@ -71,9 +78,9 @@ function stageLabel(stage) {
               {{ deals.length }}
             </Badge>
           </div>
-          
+
           <ScrollArea class="flex-1 space-y-3 pr-2">
-            <DealCard v-for="deal in deals" :key="deal.id" :deal="deal" :onDragStart="dragStart" />
+            <DealCard v-for="deal in deals" :key="deal.id" :deal="deal" @dragstart="dragStart" />
           </ScrollArea>
         </div>
       </div>

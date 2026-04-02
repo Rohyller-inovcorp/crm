@@ -3,6 +3,8 @@ import { router } from '@inertiajs/vue3'
 import { Card, CardHeader, CardTitle, CardContent } from '@/Components/ui/card'
 import { Badge } from '@/Components/ui/badge'
 
+let isDragging = false
+const emit = defineEmits(['dragstart']) 
 const props = defineProps({
   deal: Object,
   onDragStart: Function
@@ -12,9 +14,17 @@ function openDeal() {
   router.get(`/deals/${props.deal.id}/edit`)
 }
 function dragStart(event) {
-  event.stopPropagation()
+  isDragging = true
   event.dataTransfer.setData('dealId', props.deal.id)
+  emit('dragstart', event, props.deal)
+  if (props.onDragStart) {
+    props.onDragStart(event, props.deal)
+  }
 }
+function dragEnd() {
+  isDragging = false
+}
+
 </script>
 
 <template>
@@ -22,7 +32,8 @@ function dragStart(event) {
     class="cursor-move border border-border/60"
     draggable="true"
     @click="openDeal"
-    @dragstart="onDragStart(deal)"
+    @dragstart="dragStart"
+    @dragend="dragEnd"
   >
     <CardHeader class="pb-2">
       <CardTitle class="text-sm font-semibold leading-snug">
