@@ -8,6 +8,7 @@ use App\Http\Controllers\DealController;
 use App\Http\Controllers\EntityController;
 use App\Http\Controllers\PersonController;
 use App\Http\Controllers\CalendarEventController;
+use App\Http\Controllers\GoogleController;
 
 Route::get('/', function () {
     return redirect()->route('dashboard');
@@ -49,7 +50,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         return back()->with('success', 'Registros mesclados com sucesso.');
     });
-    
+
     // Módulos del CRM
     Route::resource('entities', EntityController::class);
     Route::resource('people', PersonController::class);
@@ -105,7 +106,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         Route::apiResource('calendar-events', CalendarEventController::class);
     });
-    
+
+    // ── Google OAuth ─────────────────────────────────────────────
+    Route::get('/google/redirect', [GoogleController::class, 'redirect'])->name('google.redirect');
+    Route::get('/google/callback', [GoogleController::class, 'callback'])->name('google.callback');
 });
 
 require __DIR__ . '/auth.php';

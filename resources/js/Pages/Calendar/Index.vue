@@ -10,6 +10,7 @@ import axios from 'axios'
 import EventModal from './Partials/EventModal.vue'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/Components/ui/dialog'
 import { Button } from '@/Components/ui/button'
+import { Link } from '@inertiajs/vue3'
 const calendarRef = ref(null)
 const modalOpen = ref(false)
 const selectedEvent = ref(null)
@@ -84,9 +85,15 @@ const calendarOptions = shallowRef({
 <template>
   <AppLayout>
     <template #title>Calendário</template>
+   <a href="/google/redirect">
+  <Button class="bg-blue-600 text-white">Conectar Google Calendar</Button>
+</a>
+
     <div class="p-4">
       <FullCalendar ref="calendarRef" :options="calendarOptions" />
     </div>
+   
+
   </AppLayout>
 
   <Dialog :open="modalOpen" @update:open="modalOpen = $event">
@@ -94,16 +101,12 @@ const calendarOptions = shallowRef({
       <DialogHeader>
         <DialogTitle>TEST</DialogTitle>
       </DialogHeader>
-      <p>Si ves esto, el Dialog funciona</p>
       <Button @click="modalOpen = false">Cerrar</Button>
     </DialogContent>
   </Dialog>
 
-  <EventModal
-    :open="modalOpen"
-    :event="selectedEvent"
-    :date="selectedDate"
-    @update:open="modalOpen = $event"
-    @saved="onSaved"
-  />
+  <EventModal :open="modalOpen" :event="selectedEvent" :date="selectedDate" @update:open="modalOpen = $event"
+    @saved="onSaved" />
+
+
 </template>
