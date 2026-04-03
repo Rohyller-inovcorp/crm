@@ -3,7 +3,7 @@
 namespace App\Services;
 
 use App\Models\Person;
-
+use Illuminate\Support\Collection;
 class PersonService
 {
     public function list(array $filters = [])
@@ -33,5 +33,16 @@ class PersonService
     public function delete(Person $person): void
     {
         $person->delete();
+    }
+    public function findDuplicates(): Collection
+    {
+        return Person::select('id', 'name', 'email', 'phone')
+            ->get()
+            ->groupBy(function ($person) {
+                return strtolower(trim($person->email))
+                    ?: strtolower(trim($person->phone))
+                    ?: strtolower(trim($person->name));
+            })
+            ->filter(fn ($group) => $group->count() > 1);
     }
 }

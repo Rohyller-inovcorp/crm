@@ -22,6 +22,34 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
+    // ── Duplicados ───────────────────────────────────────────────
+    Route::get('/people/duplicates', function () {
+        $duplicates = app(\App\Services\PersonService::class)->findDuplicates();
+        return inertia('People/Duplicates', [
+            'groups' => $duplicates
+        ]);
+    })->name('people.duplicates');
+    Route::post('/people/{primary}/merge/{duplicate}', function ($primary, $duplicate) {
+
+        $primaryPerson = \App\Models\Person::findOrFail($primary);
+        $duplicatePerson = \App\Models\Person::findOrFail($duplicate);
+
+        // Mover negócios
+        \App\Models\Deal::where('person_id', $duplicate)->update([
+            'person_id' => $primary
+        ]);
+
+        // Mover eventos
+        \App\Models\CalendarEvent::where('person_id', $duplicate)->update([
+            'person_id' => $primary
+        ]);
+
+        // Apagar duplicado
+        $duplicatePerson->delete();
+
+        return back()->with('success', 'Registros mesclados com sucesso.');
+    });
+    
     // Módulos del CRM
     Route::resource('entities', EntityController::class);
     Route::resource('people', PersonController::class);
@@ -77,6 +105,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         Route::apiResource('calendar-events', CalendarEventController::class);
     });
+    
 });
 
 require __DIR__ . '/auth.php';

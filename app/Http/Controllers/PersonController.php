@@ -75,9 +75,18 @@ class PersonController extends Controller
 
     public function show(Person $person)
     {
-        $this->authorize('view', $person);
-        return new PersonResource($person->load('entity'));
+        return inertia('People/Show', [
+            'person' => $person,
+            'deals' => $person->deals()
+                ->with('owner', 'entity')
+                ->orderBy('created_at', 'desc')
+                ->get(),
+            'events' => $person->calendarEvents()
+                ->orderBy('start_at', 'desc')
+                ->get(),
+        ]);
     }
+
 
 
     public function destroy(Person $person)

@@ -26,4 +26,8 @@ class Person extends Model
     {
         return $this->hasMany(Deal::class);
     }
+    public function calendarEvents()
+{
+    return $this->hasMany(CalendarEvent::class);
+}
 }

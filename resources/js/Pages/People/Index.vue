@@ -1,6 +1,7 @@
 <script setup>
 import AppLayout from '@/Layouts/AuthenticatedLayout.vue'
 import { Link, useForm } from '@inertiajs/vue3'
+import { router } from '@inertiajs/vue3'
 
 // ShadcnVue
 import { Button } from '@/Components/ui/button'
@@ -52,6 +53,10 @@ function clearFilters() {
         <Link href="/people/create">
           <Button>Criar Pessoa</Button>
         </Link>
+        <Link href="/people/duplicates">
+  <Button variant="secondary">Duplicados</Button>
+</Link>
+
       </div>
     </div>
 
@@ -68,7 +73,8 @@ function clearFilters() {
       </TableHeader>
 
       <TableBody>
-        <TableRow v-for="person in people.data" :key="person.id">
+        <TableRow v-for="person in people.data" :key="person.id" class="cursor-pointer hover:bg-muted/50 transition"
+  @click="router.get(`/people/${person.id}`)">
           <TableCell>{{ person.name }}</TableCell>
           <TableCell>{{ person.email }}</TableCell>
           <TableCell>{{ person.phone }}</TableCell>
@@ -76,7 +82,7 @@ function clearFilters() {
           <TableCell>{{ person.entity?.name }}</TableCell>
 
           <TableCell class="text-right">
-            <Link :href="`/people/${person.id}/edit`">
+            <Link :href="`/people/${person.id}/edit`" @click.stop>
               <Button variant="outline" size="sm">Editar</Button>
             </Link>
           </TableCell>
