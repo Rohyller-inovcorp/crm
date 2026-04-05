@@ -17,6 +17,6 @@ class EventReminder extends Model
 
     public function event()
     {
-        return $this->belongsTo(CalendarEvent::class);
+        return $this->belongsTo(CalendarEvent::class, 'calendar_event_id');
     }
 }

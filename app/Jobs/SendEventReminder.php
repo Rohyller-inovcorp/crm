@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Support\Facades\Mail;
 use App\Mail\EventReminderMail;
 use Illuminate\Support\Facades\Notification;
@@ -11,6 +12,7 @@ use App\Models\EventReminder;
 use App\Notifications\EventPushNotification;
 class SendEventReminder implements ShouldQueue
 {
+    use Dispatchable;
     public function __construct(public EventReminder $reminder) {}
 
     public function handle()
@@ -34,4 +36,3 @@ class SendEventReminder implements ShouldQueue
     }
     
 }
-

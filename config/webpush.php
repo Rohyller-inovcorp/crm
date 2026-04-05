@@ -33,7 +33,9 @@ return [
     /**
      * The Guzzle client options used by Minishlink\WebPush.
      */
-    'client_options' => [],
+    'client_options' => [
+        'verify' => env('WEBPUSH_VERIFY', true),
+    ],
 
     /**
      * The automatic padding in bytes used by Minishlink\WebPush.

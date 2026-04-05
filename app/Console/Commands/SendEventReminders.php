@@ -2,13 +2,10 @@
 
 namespace App\Console\Commands;
 
-use Illuminate\Console\Attributes\Description;
-use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
-use App\Notifications\EventReminderNotification;
+use App\Models\EventReminder;
+use App\Jobs\SendEventReminder;
 
-#[Signature('app:send-event-reminders')]
-#[Description('Command description')]
 class SendEventReminders extends Command
 {
     protected $signature = 'events:send-reminders';
@@ -16,14 +13,20 @@ class SendEventReminders extends Command
 
     public function handle()
     {
-        \App\Models\CalendarEvent::whereNotNull('reminder_at')
-            ->where('reminder_at', '<=', now())
-            ->where('reminder_sent', false)
-            ->with('user') // ou owner
-            ->chunk(100, function ($events) {
-                foreach ($events as $event) {
-                    $event->user?->notify(new EventReminderNotification($event));
-                    $event->update(['reminder_sent' => true]);
+        EventReminder::where('sent', false)
+            ->with(['event.owner'])
+            ->orderBy('id')
+            ->chunk(200, function ($reminders) {
+                foreach ($reminders as $reminder) {
+                    $event = $reminder->event;
+                    if (!$event || !$event->start_at || !$event->owner) {
+                        continue;
+                    }
+
+                    $dueAt = $event->start_at->copy()->subMinutes($reminder->minutes_before);
+                    if ($dueAt->lte(now())) {
+                        SendEventReminder::dispatchSync($reminder);
+                    }
                 }
             });
 
