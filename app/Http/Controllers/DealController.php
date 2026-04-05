@@ -89,7 +89,11 @@ public function index(Request $request)
         $this->authorize('view', $deal);
 
         return inertia('Deals/Show', [
-            'deal' => new DealResource($deal->load(['entity', 'person', 'owner', 'proposal', 'followUp.emails'])),
+            'deal' => new DealResource($deal->load(['entity', 'person', 'owner', 'proposal', 'followUp.emails', 'dealProducts.product'])),
+            'products' => \App\Models\Product::select('id', 'name', 'price')
+                ->where('tenant_id', Auth::user()->tenant_id)
+                ->orderBy('name')
+                ->get(),
         ]);
     }
 

@@ -48,4 +48,9 @@ class Deal extends Model
     {
         return $this->hasOne(DealFollowUp::class);
     }
+
+    public function dealProducts()
+    {
+        return $this->hasMany(DealProduct::class);
+    }
 }

@@ -12,6 +12,8 @@ const user = usePage().props.auth.user
 const navItems = [
   { label: 'Entidades', href: '/entities' },
   { label: 'Pessoas', href: '/people' },
+  { label: 'Produtos', href: '/products' },
+  { label: 'Stats Produtos', href: '/product-stats' },
   { label: 'Negocios', href: '/deals' },
   { label: 'Calendario', href: '/calendar' },
 ]

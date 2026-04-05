@@ -1,6 +1,6 @@
 <script setup>
 import AppLayout from '@/Layouts/AuthenticatedLayout.vue'
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, computed, watch } from 'vue'
 import Timeline from '@/Components/TimeLine.vue'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/Components/ui/tabs'
 import { useForm } from '@inertiajs/vue3'
@@ -11,14 +11,33 @@ import { Input } from '@/Components/ui/input'
 import { Label } from '@/Components/ui/label'
 import SendProposalModal from './Partials/SendProposalModal.vue'
 import { router } from '@inertiajs/vue3'
+import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from '@/Components/ui/select'
 
 const props = defineProps({
-  deal: Object
+  deal: Object,
+  products: Array,
 })
 
 const logs = ref([])
 const sendModalOpen = ref(false)
 const dealData = computed(() => props.deal?.data ?? props.deal ?? {})
+const productsList = computed(() => props.products ?? [])
+
+const productForm = useForm({
+  product_id: '',
+  quantity: 1,
+  unit_price: 0,
+})
+
+watch(
+  () => productForm.product_id,
+  (id) => {
+    const p = productsList.value.find(x => String(x.id) === String(id))
+    if (p) {
+      productForm.unit_price = Number(p.price ?? 0)
+    }
+  }
+)
 
 function formatDateTime(value) {
   if (!value) return ''
@@ -69,6 +88,21 @@ function uploadProposal() {
     onSuccess: () => {
       alert('Proposta carregada com sucesso.')
     }
+  })
+}
+
+function addProduct() {
+  productForm.post(`/deals/${dealData.value.id}/products`, {
+    onSuccess: () => {
+      productForm.reset()
+      router.reload({ only: ['deal'] })
+    }
+  })
+}
+
+function removeProduct(dealProductId) {
+  router.delete(`/deals/${dealData.value.id}/products/${dealProductId}`, {
+    onSuccess: () => router.reload({ only: ['deal'] })
   })
 }
 </script>
@@ -129,6 +163,58 @@ function uploadProposal() {
                 <Button class="bg-emerald-600 text-white" @click="sendModalOpen = true">
                   Enviar proposta ao cliente
                 </Button>
+              </div>
+            </div>
+          </div>
+
+          <div class="border rounded-lg p-4 space-y-3">
+            <h2 class="font-semibold text-lg">Produtos</h2>
+
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+              <div class="md:col-span-2">
+                <Label>Produto</Label>
+                <Select v-model="productForm.product_id">
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecionar produto" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem v-for="p in productsList" :key="p.id" :value="String(p.id)">
+                      {{ p.name }}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label>Quantidade</Label>
+                <Input v-model="productForm.quantity" type="number" min="1" />
+              </div>
+              <div>
+                <Label>Preço unitário</Label>
+                <Input v-model="productForm.unit_price" type="number" step="0.01" />
+              </div>
+            </div>
+            <Button @click="addProduct" :disabled="productForm.processing">Adicionar</Button>
+
+            <div v-if="dealData.deal_products?.length" class="mt-3">
+              <div class="grid grid-cols-5 gap-2 text-sm font-semibold border-b pb-2">
+                <div>Produto</div>
+                <div>Quantidade</div>
+                <div>Preço</div>
+                <div>Total</div>
+                <div class="text-right">Ações</div>
+              </div>
+              <div
+                v-for="dp in dealData.deal_products"
+                :key="dp.id"
+                class="grid grid-cols-5 gap-2 text-sm py-2 border-b"
+              >
+                <div>{{ dp.product?.name ?? '-' }}</div>
+                <div>{{ dp.quantity }}</div>
+                <div>€ {{ Number(dp.unit_price).toFixed(2) }}</div>
+                <div>€ {{ (Number(dp.unit_price) * Number(dp.quantity)).toFixed(2) }}</div>
+                <div class="text-right">
+                  <Button variant="destructive" size="sm" @click="removeProduct(dp.id)">Remover</Button>
+                </div>
               </div>
             </div>
           </div>

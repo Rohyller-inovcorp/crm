@@ -24,6 +24,7 @@ class DealResource extends JsonResource
             'proposal_path'       => $this->proposal_path,
             'proposal'            => $this->whenLoaded('proposal'),
             'follow_up'           => $this->whenLoaded('followUp'),
+            'deal_products'       => $this->whenLoaded('dealProducts'),
             'created_at'          => $this->created_at,
         ];
     }

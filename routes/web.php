@@ -133,6 +133,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/deals/{deal}/follow-up/responded', [\App\Http\Controllers\DealFollowUpController::class, 'responded'])
         ->name('deals.followup.responded');
 
+    Route::resource('products', \App\Http\Controllers\ProductController::class);
+    Route::get('/product-stats', [\App\Http\Controllers\ProductStatsController::class, 'index'])
+        ->name('product-stats.index');
+    Route::get('/product-stats/export', [\App\Http\Controllers\ProductStatsController::class, 'export'])
+        ->name('product-stats.export');
+
+    Route::post('/deals/{deal}/products', [\App\Http\Controllers\DealProductController::class, 'store'])
+        ->name('deals.products.store');
+    Route::delete('/deals/{deal}/products/{dealProduct}', [\App\Http\Controllers\DealProductController::class, 'destroy'])
+        ->name('deals.products.destroy');
+
     Route::get('/activity/{type}/{id}', [\App\Http\Controllers\ActivityLogController::class, 'index'])
         ->name('activity.index');
 
