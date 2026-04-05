@@ -15,6 +15,7 @@ class Deal extends Model
         'title',
         'value',
         'stage',
+        'priority',
         'probability',
         'expected_close_date',
         'proposal_path',

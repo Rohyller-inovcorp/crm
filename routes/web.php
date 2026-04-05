@@ -144,6 +144,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('/deals/{deal}/products/{dealProduct}', [\App\Http\Controllers\DealProductController::class, 'destroy'])
         ->name('deals.products.destroy');
 
+    Route::resource('automations', \App\Http\Controllers\AutomationRuleController::class);
+
     Route::get('/activity/{type}/{id}', [\App\Http\Controllers\ActivityLogController::class, 'index'])
         ->name('activity.index');
 

@@ -22,6 +22,7 @@ const form = useForm({
   person_id: '',
   value: '',
   stage: 'lead',
+  priority: 'normal',
   owner_id: page.props.auth.user.id,
   notes: '',
 })
@@ -103,6 +104,21 @@ function submit() {
             <SelectItem value="follow_up">Follow Up</SelectItem>
             <SelectItem value="ganho">Ganado</SelectItem>
             <SelectItem value="perdido">Perdido</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+
+      <!-- Prioridade -->
+      <div class="space-y-2">
+        <Label>Prioridade</Label>
+        <Select v-model="form.priority">
+          <SelectTrigger>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="low">Baixa</SelectItem>
+            <SelectItem value="normal">Normal</SelectItem>
+            <SelectItem value="high">Alta</SelectItem>
           </SelectContent>
         </Select>
       </div>

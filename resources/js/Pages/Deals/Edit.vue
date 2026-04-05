@@ -23,6 +23,7 @@ const form = useForm({
   person_id: props.deal.data.person_id,
   value: props.deal.data.value,
   stage: props.deal.data.stage,
+  priority: props.deal.data.priority ?? 'normal',
   owner_id: props.deal.data.owner_id,
   notes: props.deal.data.notes,
 })
@@ -102,6 +103,21 @@ function submit() {
             <SelectItem value="follow_up">Follow Up</SelectItem>
             <SelectItem value="ganho">Ganado</SelectItem>
             <SelectItem value="perdido">Perdido</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+
+      <!-- Prioridade -->
+      <div class="space-y-2">
+        <Label>Prioridade</Label>
+        <Select v-model="form.priority">
+          <SelectTrigger>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="low">Baixa</SelectItem>
+            <SelectItem value="normal">Normal</SelectItem>
+            <SelectItem value="high">Alta</SelectItem>
           </SelectContent>
         </Select>
       </div>

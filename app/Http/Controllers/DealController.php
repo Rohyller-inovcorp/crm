@@ -51,6 +51,7 @@ public function index(Request $request)
             'person_id' => 'nullable|exists:people,id',
             'value' => 'nullable|numeric',
             'stage' => 'required|string',
+            'priority' => 'nullable|string|in:low,normal,high',
             'owner_id' => 'required|exists:users,id',
             'notes' => 'nullable|string',
         ]);
@@ -94,7 +95,39 @@ public function index(Request $request)
                 ->where('tenant_id', Auth::user()->tenant_id)
                 ->orderBy('name')
                 ->get(),
+            'automation_next_activity' => $this->automationNextActivity($deal),
         ]);
+    }
+
+    private function automationNextActivity(Deal $deal): ?string
+    {
+        $rules = \App\Models\AutomationRule::where('active', true)->get();
+        if ($rules->isEmpty()) {
+            return null;
+        }
+
+        $last = \DB::table('activity_logs')
+            ->where('loggable_type', Deal::class)
+            ->where('loggable_id', $deal->id)
+            ->max('created_at');
+        $lastActivity = $last ? \Carbon\Carbon::parse($last) : $deal->created_at;
+
+        $candidates = [];
+        foreach ($rules as $rule) {
+            if ($rule->stages && !in_array($deal->stage, $rule->stages)) {
+                continue;
+            }
+            if ($rule->owners && !in_array($deal->owner_id, $rule->owners)) {
+                continue;
+            }
+            $candidates[] = $lastActivity->copy()->addDays($rule->days_inactive);
+        }
+
+        if (empty($candidates)) {
+            return null;
+        }
+
+        return collect($candidates)->sort()->first()?->toIso8601String();
     }
 
     public function update(Request $request, Deal $deal)
@@ -105,6 +138,7 @@ public function index(Request $request)
             'person_id' => 'nullable|exists:people,id',
             'value' => 'nullable|numeric',
             'stage' => 'required|string',
+            'priority' => 'nullable|string|in:low,normal,high',
             'owner_id' => 'required|exists:users,id',
             'notes' => 'nullable|string',
         ]);

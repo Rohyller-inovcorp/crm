@@ -17,6 +17,7 @@ class CalendarEvent extends Model
         'start_at',
         'end_at',
         'location',
+        'priority',
         'owner_id',
         'google_event_id',
     ];

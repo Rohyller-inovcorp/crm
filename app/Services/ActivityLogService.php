@@ -11,12 +11,18 @@ class ActivityLogService
         $model,
         string $action,
         ?string $description = null,
-        ?array $changes = null
+        ?array $changes = null,
+        ?int $userId = null
     ) {
+        $resolvedUserId = $userId
+            ?? Auth::user()?->id
+            ?? ($model->owner_id ?? null)
+            ?? ($model->user_id ?? null);
+
         return ActivityLog::create([
             'loggable_type' => get_class($model),
             'loggable_id'   => $model->id,
-            'user_id'       => Auth::user()->id,
+            'user_id'       => $resolvedUserId,
             'action'        => $action,
             'description'   => $description,
             'changes'       => $changes,

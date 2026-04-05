@@ -17,6 +17,7 @@ class DealResource extends JsonResource
             'title'               => $this->title,
             'value'               => $this->value,
             'stage'               => $this->stage,
+            'priority'            => $this->priority,
             'probability'         => $this->probability,
             'expected_close_date' => $this->expected_close_date,
             'owner_id'            => $this->owner_id,

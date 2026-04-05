@@ -16,6 +16,7 @@ import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from '@
 const props = defineProps({
   deal: Object,
   products: Array,
+  automation_next_activity: String,
 })
 
 const logs = ref([])
@@ -217,6 +218,13 @@ function removeProduct(dealProductId) {
                 </div>
               </div>
             </div>
+          </div>
+
+          <div class="border rounded-lg p-4 space-y-2">
+            <h2 class="font-semibold text-lg">Automatizações</h2>
+            <p class="text-sm text-muted-foreground">
+              Próxima atividade automática: {{ formatDateTime(props.automation_next_activity) || 'Sem agendamento' }}
+            </p>
           </div>
 
           <div class="border rounded-lg p-4 space-y-3">
