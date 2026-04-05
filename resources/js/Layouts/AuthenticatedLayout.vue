@@ -1,6 +1,6 @@
 <script setup>
 import { Link, usePage } from '@inertiajs/vue3'
-
+import {ref, onMounted } from 'vue'
 import { Button } from '@/Components/ui/button'
 import { ScrollArea } from '@/Components/ui/scroll-area'
 import { Separator } from '@/Components/ui/separator'
@@ -15,6 +15,74 @@ const navItems = [
   { label: 'Negocios', href: '/deals' },
   { label: 'Calendario', href: '/calendar' },
 ]
+// ⭐ Função para ativar push notifications
+async function subscribeToPush() {
+  try {
+    const registration = await navigator.serviceWorker.ready
+
+    const subscription = await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(import.meta.env.VITE_VAPID_PUBLIC_KEY),
+    })
+
+    await axios.post('/push/subscribe', subscription)
+
+    pushEnabled.value = true
+    // Revalida para garantir que o estado do SW ficou consistente
+    void syncPushState()
+    alert('Notificações push ativadas com sucesso!')
+  } catch (error) {
+    console.error('Erro ao ativar push:', error)
+    alert('Não foi possível ativar notificações push.')
+  }
+}
+
+function urlBase64ToUint8Array(base64String) {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4)
+  const base64 = (base64String + padding)
+    .replace(/-/g, '+')
+    .replace(/_/g, '/')
+
+  const rawData = window.atob(base64)
+  const outputArray = new Uint8Array(rawData.length)
+
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i)
+  }
+  return outputArray
+}
+
+const pushEnabled = ref(false)
+const pushSupported = ref(false)
+
+async function syncPushState() {
+  pushSupported.value =
+    'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
+
+  if (!pushSupported.value) {
+    pushEnabled.value = false
+    return
+  }
+
+  if (Notification.permission !== 'granted') {
+    pushEnabled.value = false
+    return
+  }
+
+  try {
+    const registration = await navigator.serviceWorker.ready
+    const subscription = await registration.pushManager.getSubscription()
+    pushEnabled.value = !!subscription
+  } catch (error) {
+    console.error('Erro ao validar push:', error)
+    pushEnabled.value = false
+  }
+}
+
+onMounted(async () => {
+  await syncPushState()
+})
+
 </script>
 
 <template>
@@ -73,7 +141,23 @@ const navItems = [
         <div class="font-semibold text-lg truncate">
           <slot name="title" />
         </div>
+        
+        <!-- Mostrar botão apenas se NÃO estiver ativado -->
+  <Button
+    v-if="pushSupported && !pushEnabled"
+    @click="subscribeToPush"
+    class="bg-emerald-600 text-white"
+  >
+    Ativar notificações push
+  </Button>
 
+  <!-- Mostrar estado ativado -->
+  <span
+    v-else-if="pushSupported && pushEnabled"
+    class="text-emerald-600 font-medium flex items-center gap-1"
+  >
+    ✔ Notificações ativadas
+  </span>
         <DropdownMenu>
           <DropdownMenuTrigger as-child>
             <Button variant="outline" size="sm">

@@ -8,6 +8,7 @@ use App\Http\Resources\CalendarEventResource;
 use App\Http\Requests\StoreCalendarEventRequest;
 use App\Http\Requests\UpdateCalendarEventRequest;
 use App\Services\CalendarEventService;
+use App\Services\GoogleCalendarService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Auth;
 
@@ -22,7 +23,10 @@ class CalendarEventController extends Controller
         'deal'   => \App\Models\Deal::class,
     ];
 
-    public function __construct(private CalendarEventService $service) {}
+    public function __construct(
+        private CalendarEventService $service,
+        private GoogleCalendarService $googleCalendarService
+    ) {}
 
     // GET /api/calendar-events
     public function index()
@@ -59,20 +63,37 @@ class CalendarEventController extends Controller
     {
         $data = $request->validated();
 
-        // Mapear alias → FQCN para el morph
+        // Mapear alias → FQCN para o morph
         $data['eventable_type'] = self::MORPH_MAP[$data['eventable_type']];
-        $data['owner_id']       = Auth::user()->id;
+        $data['owner_id']       = Auth::id();
 
+        // Criar evento
         $event = CalendarEvent::create($data);
 
+        // ⭐ Criar lembretes (se vieram do frontend)
+        if ($request->has('reminders')) {
+            foreach ($request->reminders as $reminder) {
+                $event->reminders()->create([
+                    'minutes_before' => $reminder['minutes'],
+                    'type'           => $reminder['type'],
+                ]);
+            }
+        }
+
+        // Log
         app(\App\Services\ActivityLogService::class)->record(
             $event,
             'event_created',
             "Evento criado: {$event->title}"
         );
 
-        return new CalendarEventResource($event->load(['eventable', 'owner']));
+        $this->googleCalendarService->upsertEventForOwner($event);
+
+        return new CalendarEventResource(
+            $event->load(['eventable', 'owner', 'reminders'])
+        );
     }
+
 
     // GET /api/calendar-events/{calendarEvent}
     public function show(CalendarEvent $calendarEvent)
@@ -96,6 +117,7 @@ class CalendarEventController extends Controller
         }
 
         $event = $this->service->update($calendarEvent, $data);
+        $this->googleCalendarService->upsertEventForOwner($event);
 
         return new CalendarEventResource($event->load(['eventable', 'owner']));
     }
@@ -104,6 +126,7 @@ class CalendarEventController extends Controller
     public function destroy(CalendarEvent $calendarEvent)
     {
         $this->authorize('delete', $calendarEvent);
+        $this->googleCalendarService->deleteEventForOwner($calendarEvent);
         $this->service->delete($calendarEvent);
 
         return response()->noContent();

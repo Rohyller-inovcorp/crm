@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use App\BelongsToTenant;
-
 class CalendarEvent extends Model
 {
     use BelongsToTenant;
@@ -19,6 +18,7 @@ class CalendarEvent extends Model
         'end_at',
         'location',
         'owner_id',
+        'google_event_id',
     ];
 
     protected $casts = [
@@ -45,6 +45,10 @@ class CalendarEvent extends Model
     public function person()
 {
     return $this->belongsTo(Person::class);
+}
+public function reminders()
+{
+    return $this->hasMany(EventReminder::class);
 }
 
 }

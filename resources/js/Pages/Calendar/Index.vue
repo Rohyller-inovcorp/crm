@@ -10,11 +10,12 @@ import axios from 'axios'
 import EventModal from './Partials/EventModal.vue'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/Components/ui/dialog'
 import { Button } from '@/Components/ui/button'
-import { Link } from '@inertiajs/vue3'
+import { Link, usePage } from '@inertiajs/vue3'
 const calendarRef = ref(null)
 const modalOpen = ref(false)
 const selectedEvent = ref(null)
 const selectedDate = ref(null)
+const googleConnected = usePage().props?.google?.connected ?? false
 
 async function loadEvents(info, successCallback, failureCallback) {
   try {
@@ -85,9 +86,10 @@ const calendarOptions = shallowRef({
 <template>
   <AppLayout>
     <template #title>Calendário</template>
-   <a href="/google/redirect">
+   <a href="/google/redirect" v-if="!googleConnected">
   <Button class="bg-blue-600 text-white">Conectar Google Calendar</Button>
 </a>
+<span v-else class="text-emerald-600 font-medium">✔ Google Calendar conectado</span>
 
     <div class="p-4">
       <FullCalendar ref="calendarRef" :options="calendarOptions" />

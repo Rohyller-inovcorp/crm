@@ -90,6 +90,11 @@ async function save() {
 
   const method = props.event ? 'PUT' : 'POST'
 
+  if (form.start_at && form.end_at && form.end_at < form.start_at) {
+    alert('La fecha de fin debe ser igual o posterior a la fecha de inicio.')
+    return
+  }
+
   const res = await fetch(url, {
     method,
     headers: {
@@ -107,7 +112,8 @@ async function save() {
       location: form.location,
       eventable_type: form.eventable_type,
       eventable_id: form.eventable_id,
-      attendees: form.attendees
+      attendees: form.attendees,
+      reminders: selectedReminders.value
     })
   })
 
@@ -117,11 +123,28 @@ async function save() {
   } else {
     const json = await res.json()
     console.error('Error:', json)
+    if (res.status === 422) {
+      const firstField = Object.keys(json.errors || {})[0]
+      const firstMsg = firstField ? json.errors[firstField]?.[0] : null
+      alert(firstMsg || json.message || 'Validación fallida.')
+      return
+    }
+    alert(json.message || 'Error al guardar el evento.')
   }
 }
 function formatForInput(dateStr) {
   return dateStr?.slice(0, 16).replace(' ', 'T')
 }
+
+
+// lembretes
+const reminderOptions = ref([
+  { label: '24h antes (email)', minutes: 1440, type: 'email' },
+  { label: '1h antes (push)', minutes: 60, type: 'push' },
+  { label: '10 min antes (notificação interna)', minutes: 10, type: 'internal' },
+])
+
+const selectedReminders = ref([]) // array de objetos
 </script>
 
 <template>
@@ -167,17 +190,14 @@ function formatForInput(dateStr) {
         </div>
 
         <div v-if="relatedOptions.length > 0">
-          <Label>{{ form.eventable_type === 'entity' ? 'Entidade' : form.eventable_type === 'person' ? 'Pessoa' : 'Negócio' }}</Label>
+          <Label>{{ form.eventable_type === 'entity' ? 'Entidade' : form.eventable_type === 'person' ? 'Pessoa' :
+            'Negócio' }}</Label>
           <Select v-model="form.eventable_id">
             <SelectTrigger class="w-full">
               <SelectValue placeholder="Selecionar..." />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem
-                v-for="item in relatedOptions"
-                :key="item.id"
-                :value="String(item.id)"
-              >
+              <SelectItem v-for="item in relatedOptions" :key="item.id" :value="String(item.id)">
                 {{ item.name }}
               </SelectItem>
             </SelectContent>
@@ -190,10 +210,21 @@ function formatForInput(dateStr) {
         </div>
       </div>
 
+      <div class="space-y-2 mt-4">
+        <Label class="font-semibold">Lembretes</Label>
+
+        <div class="space-y-1">
+          <div v-for="option in reminderOptions" :key="option.minutes" class="flex items-center gap-2">
+            <input type="checkbox" class="rounded border-gray-300" :value="option" v-model="selectedReminders" />
+            <label>{{ option.label }}</label>
+          </div>
+        </div>
+      </div>
       <DialogFooter>
         <Button variant="outline" @click="close">Cancelar</Button>
         <Button @click="save" :disabled="form.processing">Guardar</Button>
       </DialogFooter>
     </DialogContent>
+
   </Dialog>
 </template>

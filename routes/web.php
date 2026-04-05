@@ -9,7 +9,7 @@ use App\Http\Controllers\EntityController;
 use App\Http\Controllers\PersonController;
 use App\Http\Controllers\CalendarEventController;
 use App\Http\Controllers\GoogleController;
-
+use App\Http\Controllers\PushController;
 Route::get('/', function () {
     return redirect()->route('dashboard');
 });
@@ -110,6 +110,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // ── Google OAuth ─────────────────────────────────────────────
     Route::get('/google/redirect', [GoogleController::class, 'redirect'])->name('google.redirect');
     Route::get('/google/callback', [GoogleController::class, 'callback'])->name('google.callback');
+
+    Route::post('/push/subscribe', [PushController::class, 'subscribe']);
+
 });
 
 require __DIR__ . '/auth.php';
