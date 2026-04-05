@@ -10,6 +10,7 @@ use App\Http\Controllers\PersonController;
 use App\Http\Controllers\CalendarEventController;
 use App\Http\Controllers\GoogleController;
 use App\Http\Controllers\PushController;
+use App\Http\Controllers\DealProposalController;
 Route::get('/', function () {
     return redirect()->route('dashboard');
 });
@@ -89,6 +90,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         return response()->json(['success' => true]);
     });
+    Route::post('/deals/{deal}/proposal', [DealProposalController::class, 'upload'])
+    ->name('deals.proposal.upload');
 
     // routes api
     Route::get('/api/entities', fn() => \App\Models\Entity::select('id', 'name')->get());
@@ -112,6 +115,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/google/callback', [GoogleController::class, 'callback'])->name('google.callback');
 
     Route::post('/push/subscribe', [PushController::class, 'subscribe']);
+
+    Route::post('/deals/{deal}/send-proposal', [DealProposalController::class, 'send'])
+        ->name('deals.proposal.send');
+    Route::get('/deals/{deal}/proposal/download', [DealProposalController::class, 'download'])
+        ->name('deals.proposal.download');
+
+    Route::get('/activity/{type}/{id}', [\App\Http\Controllers\ActivityLogController::class, 'index'])
+        ->name('activity.index');
 
 });
 

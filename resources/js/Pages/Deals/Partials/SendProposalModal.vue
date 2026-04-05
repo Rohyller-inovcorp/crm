@@ -10,7 +10,7 @@ const props = defineProps({
   deal: Object
 })
 
-const emit = defineEmits(['close'])
+const emit = defineEmits(['close', 'sent'])
 
 const form = useForm({
   to: props.deal.person?.email ?? props.deal.entity?.email ?? '',
@@ -19,7 +19,11 @@ const form = useForm({
 })
 function send() {
   form.post(`/deals/${props.deal.id}/send-proposal`, {
-    onSuccess: () => emit('close')
+    onSuccess: () => {
+      alert('Email enviado com sucesso.')
+      emit('sent')
+      emit('close')
+    }
   })
 }
 

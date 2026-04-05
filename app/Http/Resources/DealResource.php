@@ -21,6 +21,8 @@ class DealResource extends JsonResource
             'expected_close_date' => $this->expected_close_date,
             'owner_id'            => $this->owner_id,
             'owner'               => $this->whenLoaded('owner'),
+            'proposal_path'       => $this->proposal_path,
+            'proposal'            => $this->whenLoaded('proposal'),
             'created_at'          => $this->created_at,
         ];
     }

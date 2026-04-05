@@ -36,8 +36,11 @@ class Deal extends Model
         return $this->morphMany(CalendarEvent::class, 'eventable');
     }
     public function owner()
-{
-    return $this->belongsTo(\App\Models\User::class, 'owner_id');
-}
-
+    {
+        return $this->belongsTo(\App\Models\User::class, 'owner_id');
+    }
+    public function proposal()
+    {
+        return $this->hasOne(DealProposal::class);
+    }
 }

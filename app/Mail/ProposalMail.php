@@ -5,11 +5,9 @@ namespace App\Mail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Attachment;
-use Illuminate\Mail\Mailables\Content;
-use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 use App\Models\Deal;
+use Illuminate\Support\Facades\Storage;
 class ProposalMail extends Mailable
 {
     use Queueable, SerializesModels;
@@ -20,44 +18,21 @@ class ProposalMail extends Mailable
     public function __construct(Deal $deal, array $data)
     {
         $this->deal = $deal;
-        $this->data = $data;
+        $this->data = $data ?? [];
     }
 
-    /**
-     * Get the message envelope.
-     */
-    public function envelope(): Envelope
-    {
-        return new Envelope(
-            subject: 'Proposal Mail',
-        );
-    }
-
-    /**
-     * Get the message content definition.
-     */
-    public function content(): Content
-    {
-        return new Content(
-            view: 'view.name',
-        );
-    }
-
-    /**
-     * Get the attachments for the message.
-     *
-     * @return array<int, Attachment>
-     */
-    public function attachments(): array
-    {
-        return [];
-    }
     public function build()
 {
-    return $this->subject($this->data['subject'])
+    $path = $this->deal->proposal_path ?? $this->deal->proposal?->file_path;
+    $subject = $this->data['subject'] ?? 'Proposta';
+    $message = $this->data['message'] ?? '';
+
+    $filePath = Storage::path($path);
+
+    return $this->subject($subject)
         ->view('emails.proposal')
-        ->with(['messageBody' => $this->data['message']])
-        ->attach(storage_path("app/public/{$this->deal->proposal_path}"));
+        ->with(['messageBody' => $message])
+        ->attach($filePath);
 }
 
 }

@@ -80,6 +80,15 @@ public function index(Request $request)
         ]);
     }
 
+    public function show(Deal $deal)
+    {
+        $this->authorize('view', $deal);
+
+        return inertia('Deals/Show', [
+            'deal' => new DealResource($deal->load(['entity', 'person', 'owner', 'proposal'])),
+        ]);
+    }
+
     public function update(Request $request, Deal $deal)
     {
         $validated = $request->validate([

@@ -1,6 +1,6 @@
 <script setup>
-import AppLayout from '@/Layouts/AppLayout.vue'
-import { ref, onMounted } from 'vue'
+import AppLayout from '@/Layouts/AuthenticatedLayout.vue'
+import { ref, onMounted, computed } from 'vue'
 import Timeline from '@/Components/TimeLine.vue'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/Components/ui/tabs'
 import { useForm } from '@inertiajs/vue3'
@@ -9,16 +9,25 @@ import { useForm } from '@inertiajs/vue3'
 import { Button } from '@/Components/ui/button'
 import { Input } from '@/Components/ui/input'
 import { Label } from '@/Components/ui/label'
+import SendProposalModal from './Partials/SendProposalModal.vue'
 
 const props = defineProps({
   deal: Object
 })
 
 const logs = ref([])
+const sendModalOpen = ref(false)
+const dealData = computed(() => props.deal?.data ?? props.deal ?? {})
 
 async function loadLogs() {
-  const res = await fetch(`/api/activity/deal/${props.deal.id}`)
-  logs.value = await res.json()
+  const res = await fetch(`/activity/deal/${dealData.value.id}`, {
+    headers: {
+      'Accept': 'application/json',
+      'X-Requested-With': 'XMLHttpRequest'
+    }
+  })
+  const json = await res.json()
+  logs.value = Array.isArray(json) ? json : (json.data ?? [])
 }
 
 onMounted(loadLogs)
@@ -33,13 +42,24 @@ function handleFileChange(event) {
 }
 
 function uploadProposal() {
-  proposalForm.post(route('deals.proposal.upload', props.deal.id))
+  proposalForm.post(route('deals.proposal.upload', { deal: dealData.value.id }), {
+    onSuccess: () => {
+      alert('Proposta carregada com sucesso.')
+    }
+  })
 }
 </script>
 
 <template>
   <AppLayout>
-    <template #title>{{ props.deal.title }}</template>
+    <template #title>
+      <div class="flex items-center justify-between w-full">
+        <span class="truncate pe-4">{{ dealData.title }}</span>
+        <a :href="`/deals/${dealData.id}/edit`">
+          <Button variant="outline" size="sm">Editar</Button>
+        </a>
+      </div>
+    </template>
 
     <Tabs default-value="details">
       <TabsList>
@@ -71,17 +91,22 @@ function uploadProposal() {
             </form>
 
             <!-- Mostrar link se já existir proposta -->
-            <div v-if="props.deal.proposal_path" class="mt-3">
+            <div v-if="dealData.proposal_path" class="mt-3 space-y-2">
               <p class="text-sm text-muted-foreground mb-1">
                 Proposta atual:
               </p>
               <a
-                :href="`/storage/${props.deal.proposal_path}`"
-                target="_blank"
+                :href="`/deals/${dealData.id}/proposal/download`"
                 class="text-blue-600 underline text-sm"
               >
                 Ver proposta
               </a>
+
+              <div>
+                <Button class="bg-emerald-600 text-white" @click="sendModalOpen = true">
+                  Enviar proposta ao cliente
+                </Button>
+              </div>
             </div>
           </div>
         </div>
@@ -92,4 +117,11 @@ function uploadProposal() {
       </TabsContent>
     </Tabs>
   </AppLayout>
+
+  <SendProposalModal
+    :open="sendModalOpen"
+    :deal="dealData"
+    @sent="loadLogs"
+    @close="sendModalOpen = false"
+  />
 </template>

@@ -11,7 +11,7 @@ const props = defineProps({
 })
 
 function openDeal() {
-  router.get(`/deals/${props.deal.id}/edit`)
+  router.get(`/deals/${props.deal.id}`)
 }
 function dragStart(event) {
   isDragging = true

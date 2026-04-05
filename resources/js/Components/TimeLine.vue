@@ -33,6 +33,8 @@ function iconFor(action) {
     case 'stage_changed': return '🔄'
     case 'event_created': return '📅'
     case 'event_updated': return '✏️'
+    case 'proposal_sent': return '📧'
+    case 'proposal_uploaded': return '📎'
     default: return '📝'
   }
 }
