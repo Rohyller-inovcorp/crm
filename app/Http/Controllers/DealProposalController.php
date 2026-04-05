@@ -31,6 +31,15 @@ class DealProposalController extends Controller
         $deal->proposal_path = $path;
         $deal->save();
 
+        app(ActivityLogService::class)->record(
+            $deal,
+            'proposal_uploaded',
+            'Proposta carregada',
+            [
+                'file_name' => $deal->proposal?->file_name ?? $file->getClientOriginalName(),
+            ]
+        );
+
         return back()->with('success', 'Proposta carregada com sucesso.');
     }
 
@@ -53,7 +62,20 @@ class DealProposalController extends Controller
         app(ActivityLogService::class)->record(
             $deal,
             'proposal_sent',
-            "Proposta enviada para {$validated['to']}"
+            "Proposta enviada para {$validated['to']}",
+            [
+                'email' => [
+                    'to' => $validated['to'],
+                    'subject' => $validated['subject'],
+                    'body' => $validated['message'],
+                    'attachments' => [
+                        [
+                            'name' => $deal->proposal?->file_name ?? basename($path),
+                            'download_url' => route('deals.proposal.download', $deal),
+                        ]
+                    ],
+                ],
+            ]
         );
 
         return back()->with('success', 'Proposta enviada com sucesso.');

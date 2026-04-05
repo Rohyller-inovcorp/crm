@@ -11,6 +11,7 @@ use App\Http\Controllers\CalendarEventController;
 use App\Http\Controllers\GoogleController;
 use App\Http\Controllers\PushController;
 use App\Http\Controllers\DealProposalController;
+use App\Http\Controllers\DealTimelineController;
 Route::get('/', function () {
     return redirect()->route('dashboard');
 });
@@ -148,6 +149,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('/activity/{type}/{id}', [\App\Http\Controllers\ActivityLogController::class, 'index'])
         ->name('activity.index');
+    Route::get('/deals/{deal}/timeline', [DealTimelineController::class, 'index'])
+        ->name('deals.timeline');
 
 });
 

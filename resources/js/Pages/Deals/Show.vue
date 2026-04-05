@@ -1,6 +1,6 @@
 <script setup>
 import AppLayout from '@/Layouts/AuthenticatedLayout.vue'
-import { ref, onMounted, computed, watch } from 'vue'
+import { ref, onMounted, onBeforeUnmount, computed, watch } from 'vue'
 import Timeline from '@/Components/TimeLine.vue'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/Components/ui/tabs'
 import { useForm } from '@inertiajs/vue3'
@@ -19,7 +19,7 @@ const props = defineProps({
   automation_next_activity: String,
 })
 
-const logs = ref([])
+const timelineItems = ref([])
 const sendModalOpen = ref(false)
 const dealData = computed(() => props.deal?.data ?? props.deal ?? {})
 const productsList = computed(() => props.products ?? [])
@@ -62,18 +62,27 @@ const followUpStatusMessage = computed(() => {
   return 'Follow up inativo. O ciclo inicia automaticamente quando o negócio entra em “Follow Up”.'
 })
 
-async function loadLogs() {
-  const res = await fetch(`/activity/deal/${dealData.value.id}`, {
+async function loadTimeline() {
+  const res = await fetch(`/deals/${dealData.value.id}/timeline`, {
     headers: {
       'Accept': 'application/json',
       'X-Requested-With': 'XMLHttpRequest'
     }
   })
   const json = await res.json()
-  logs.value = Array.isArray(json) ? json : (json.data ?? [])
+  timelineItems.value = Array.isArray(json) ? json : (json.data ?? [])
 }
 
-onMounted(loadLogs)
+let timelineTimer = null
+
+onMounted(() => {
+  loadTimeline()
+  timelineTimer = setInterval(loadTimeline, 15000)
+})
+
+onBeforeUnmount(() => {
+  if (timelineTimer) clearInterval(timelineTimer)
+})
 
 // 🔹 Form para upload da proposta
 const proposalForm = useForm({
@@ -266,7 +275,7 @@ function removeProduct(dealProductId) {
       </TabsContent>
 
       <TabsContent value="history">
-        <Timeline :logs="logs" />
+        <Timeline :items="timelineItems" />
       </TabsContent>
     </Tabs>
   </AppLayout>
@@ -274,7 +283,7 @@ function removeProduct(dealProductId) {
   <SendProposalModal
     :open="sendModalOpen"
     :deal="dealData"
-    @sent="loadLogs"
+    @sent="loadTimeline"
     @close="sendModalOpen = false"
   />
 </template>

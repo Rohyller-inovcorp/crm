@@ -60,6 +60,12 @@ public function index(Request $request)
 
         $deal = Deal::create($validated);
 
+        app(\App\Services\ActivityLogService::class)->record(
+            $deal,
+            'created',
+            'Negocio criado'
+        );
+
         if ($deal->stage === 'follow_up') {
             app(\App\Services\DealFollowUpService::class)->start($deal, Auth::user());
         }
@@ -143,8 +149,33 @@ public function index(Request $request)
             'notes' => 'nullable|string',
         ]);
 
+        $original = $deal->getOriginal();
         $oldStage = $deal->stage;
         $deal->update($validated);
+
+        $changes = $this->diffDealChanges($original, $deal);
+        $noteChanged = array_key_exists('notes', $changes);
+
+        if ($noteChanged) {
+            app(\App\Services\ActivityLogService::class)->record(
+                $deal,
+                'note_updated',
+                'Nota atualizada',
+                [
+                    'notes' => $deal->notes,
+                ]
+            );
+            unset($changes['notes']);
+        }
+
+        if (!empty($changes)) {
+            app(\App\Services\ActivityLogService::class)->record(
+                $deal,
+                'updated',
+                'Negocio atualizado',
+                $changes
+            );
+        }
 
         if ($oldStage !== $deal->stage) {
             if ($deal->stage === 'follow_up') {
@@ -181,4 +212,34 @@ public function index(Request $request)
             'filters' => $filters, // para repopular los inputs al volver
         ]);
     }
+
+    private function diffDealChanges(array $original, Deal $deal): array
+    {
+        $fields = [
+            'title',
+            'value',
+            'stage',
+            'owner_id',
+            'priority',
+            'notes',
+            'entity_id',
+            'person_id',
+        ];
+
+        $changes = [];
+        foreach ($fields as $field) {
+            $before = $original[$field] ?? null;
+            $after = $deal->{$field};
+            if ((string) $before === (string) $after) {
+                continue;
+            }
+            $changes[$field] = [
+                'from' => $before,
+                'to' => $after,
+            ];
+        }
+
+        return $changes;
+    }
+
 }
