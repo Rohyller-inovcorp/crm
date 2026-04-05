@@ -10,6 +10,7 @@ import { Button } from '@/Components/ui/button'
 import { Input } from '@/Components/ui/input'
 import { Label } from '@/Components/ui/label'
 import SendProposalModal from './Partials/SendProposalModal.vue'
+import { router } from '@inertiajs/vue3'
 
 const props = defineProps({
   deal: Object
@@ -18,6 +19,28 @@ const props = defineProps({
 const logs = ref([])
 const sendModalOpen = ref(false)
 const dealData = computed(() => props.deal?.data ?? props.deal ?? {})
+
+function formatDateTime(value) {
+  if (!value) return ''
+  const d = new Date(value)
+  if (Number.isNaN(d.getTime())) return value
+  return d.toLocaleString('pt-PT', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit'
+  })
+}
+
+const followUpStatusMessage = computed(() => {
+  const reason = dealData.value.follow_up?.stopped_reason
+  if (reason === 'responded') return 'Follow up pausado (cliente respondeu).'
+  if (reason === 'canceled') return 'Follow up cancelado pelo utilizador.'
+  if (reason === 'stage_changed') return 'Follow up parado (negócio fora de Follow Up).'
+  if (reason === 'no_email') return 'Follow up parado (sem email do cliente).'
+  return 'Follow up inativo. O ciclo inicia automaticamente quando o negócio entra em “Follow Up”.'
+})
 
 async function loadLogs() {
   const res = await fetch(`/activity/deal/${dealData.value.id}`, {
@@ -106,6 +129,42 @@ function uploadProposal() {
                 <Button class="bg-emerald-600 text-white" @click="sendModalOpen = true">
                   Enviar proposta ao cliente
                 </Button>
+              </div>
+            </div>
+          </div>
+
+          <div class="border rounded-lg p-4 space-y-3">
+            <h2 class="font-semibold text-lg">Follow Up Automático</h2>
+
+            <div v-if="dealData.follow_up?.active" class="space-y-2">
+              <p class="text-sm text-muted-foreground">
+                Próximo envio: {{ formatDateTime(dealData.follow_up.next_send_at) || 'Agendando...' }}
+              </p>
+              <div class="flex gap-2">
+                <Button variant="outline" size="sm" @click="router.post(`/deals/${dealData.id}/follow-up/responded`)">
+                  Marcar como respondeu
+                </Button>
+                <Button variant="destructive" size="sm" @click="router.post(`/deals/${dealData.id}/follow-up/cancel`)">
+                  Cancelar follow up
+                </Button>
+              </div>
+            </div>
+
+            <div v-else class="text-sm text-muted-foreground">
+              {{ followUpStatusMessage }}
+            </div>
+
+            <div v-if="dealData.follow_up?.emails?.length" class="mt-3">
+              <p class="text-sm font-medium mb-2">Histórico de envios</p>
+              <div class="space-y-2">
+                <div
+                  v-for="email in dealData.follow_up.emails"
+                  :key="email.id"
+                  class="text-sm text-muted-foreground border rounded p-2"
+                >
+                  <div class="font-medium text-foreground">{{ email.subject }}</div>
+                  <div>{{ email.to }} — {{ formatDateTime(email.sent_at) }}</div>
+                </div>
               </div>
             </div>
           </div>

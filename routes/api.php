@@ -8,9 +8,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ActivityLogController;
 
-Route::put('/deals/{deal}/move', function (\App\Models\Deal $deal) {
+Route::put('/deals/{deal}/move', function (\App\Models\Deal $deal, \Illuminate\Http\Request $request) {
     $oldStage = $deal->stage;
-    $newStage = request('stage');
+    $newStage = $request->input('stage');
 
     $deal->update([
         'stage' => $newStage,
@@ -32,6 +32,14 @@ Route::put('/deals/{deal}/move', function (\App\Models\Deal $deal) {
         "Mudou de {$oldStage} para {$newStage}",
         ['from' => $oldStage, 'to' => $newStage]
     );
+
+    if ($oldStage !== $newStage) {
+        if ($newStage === 'follow_up') {
+            app(\App\Services\DealFollowUpService::class)->start($deal, \Illuminate\Support\Facades\Auth::user());
+        } else {
+            app(\App\Services\DealFollowUpService::class)->stop($deal, 'stage_changed', \Illuminate\Support\Facades\Auth::user());
+        }
+    }
 
     return response()->json(['success' => true]);
 })->middleware('auth');

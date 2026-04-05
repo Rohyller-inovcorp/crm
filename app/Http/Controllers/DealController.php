@@ -57,7 +57,11 @@ public function index(Request $request)
 
         $validated['tenant_id'] = Auth::user()->tenant_id;
 
-        Deal::create($validated);
+        $deal = Deal::create($validated);
+
+        if ($deal->stage === 'follow_up') {
+            app(\App\Services\DealFollowUpService::class)->start($deal, Auth::user());
+        }
 
         return redirect()->route('deals.index');
     }
@@ -85,7 +89,7 @@ public function index(Request $request)
         $this->authorize('view', $deal);
 
         return inertia('Deals/Show', [
-            'deal' => new DealResource($deal->load(['entity', 'person', 'owner', 'proposal'])),
+            'deal' => new DealResource($deal->load(['entity', 'person', 'owner', 'proposal', 'followUp.emails'])),
         ]);
     }
 
@@ -101,7 +105,16 @@ public function index(Request $request)
             'notes' => 'nullable|string',
         ]);
 
+        $oldStage = $deal->stage;
         $deal->update($validated);
+
+        if ($oldStage !== $deal->stage) {
+            if ($deal->stage === 'follow_up') {
+                app(\App\Services\DealFollowUpService::class)->start($deal, Auth::user());
+            } else {
+                app(\App\Services\DealFollowUpService::class)->stop($deal, 'stage_changed', Auth::user());
+            }
+        }
 
         return redirect()->route('deals.index');
     }

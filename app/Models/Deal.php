@@ -43,4 +43,9 @@ class Deal extends Model
     {
         return $this->hasOne(DealProposal::class);
     }
+
+    public function followUp()
+    {
+        return $this->hasOne(DealFollowUp::class);
+    }
 }

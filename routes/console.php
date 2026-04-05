@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 
 // Aqui adicionamos o scheduler
 Schedule::command('events:send-reminders')->everyMinute();
+Schedule::command('followups:send')->everyMinute();

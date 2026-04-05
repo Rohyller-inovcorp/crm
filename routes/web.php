@@ -64,9 +64,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     })->middleware('auth');
 
     // Mover negócio
-    Route::put('/api/deals/{deal}/move', function (\App\Models\Deal $deal) {
+    Route::put('/api/deals/{deal}/move', function (\App\Models\Deal $deal, \Illuminate\Http\Request $request) {
         $oldStage = $deal->stage;
-        $newStage = request('stage');
+        $newStage = $request->input('stage');
 
         $deal->update([
             'stage' => $newStage,
@@ -87,6 +87,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
             "Mudou de {$oldStage} para {$newStage}",
             ['from' => $oldStage, 'to' => $newStage]
         );
+
+        if ($oldStage !== $newStage) {
+            if ($newStage === 'follow_up') {
+                app(\App\Services\DealFollowUpService::class)->start($deal, \Illuminate\Support\Facades\Auth::user());
+            } else {
+                app(\App\Services\DealFollowUpService::class)->stop($deal, 'stage_changed', \Illuminate\Support\Facades\Auth::user());
+            }
+        }
 
         return response()->json(['success' => true]);
     });
@@ -120,6 +128,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('deals.proposal.send');
     Route::get('/deals/{deal}/proposal/download', [DealProposalController::class, 'download'])
         ->name('deals.proposal.download');
+    Route::post('/deals/{deal}/follow-up/cancel', [\App\Http\Controllers\DealFollowUpController::class, 'cancel'])
+        ->name('deals.followup.cancel');
+    Route::post('/deals/{deal}/follow-up/responded', [\App\Http\Controllers\DealFollowUpController::class, 'responded'])
+        ->name('deals.followup.responded');
 
     Route::get('/activity/{type}/{id}', [\App\Http\Controllers\ActivityLogController::class, 'index'])
         ->name('activity.index');

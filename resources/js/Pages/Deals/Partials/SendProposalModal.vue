@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Input } from '@/Components/ui/input'
 import { Textarea } from '@/Components/ui/textarea'
 import { Button } from '@/Components/ui/button'
+import { Label } from '@/Components/ui/label'
 
 const props = defineProps({
   open: Boolean,

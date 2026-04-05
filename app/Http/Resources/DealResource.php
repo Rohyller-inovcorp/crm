@@ -23,6 +23,7 @@ class DealResource extends JsonResource
             'owner'               => $this->whenLoaded('owner'),
             'proposal_path'       => $this->proposal_path,
             'proposal'            => $this->whenLoaded('proposal'),
+            'follow_up'           => $this->whenLoaded('followUp'),
             'created_at'          => $this->created_at,
         ];
     }

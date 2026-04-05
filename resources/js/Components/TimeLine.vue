@@ -35,6 +35,7 @@ function iconFor(action) {
     case 'event_updated': return '✏️'
     case 'proposal_sent': return '📧'
     case 'proposal_uploaded': return '📎'
+    case 'follow_up_sent': return '⏱️'
     default: return '📝'
   }
 }

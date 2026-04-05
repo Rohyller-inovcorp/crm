@@ -48,10 +48,19 @@ async function drop(stage, event) {
   const dealId = event.dataTransfer.getData('dealId')
   if (!dealId) return
 
-  router.put(`/deals/${dealId}/move`, { stage }, {
-    preserveScroll: true,
-    preserveState: false,
+  await fetch(`/api/deals/${dealId}/move`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+      'X-Requested-With': 'XMLHttpRequest',
+      'X-XSRF-TOKEN': decodeURIComponent(document.cookie.match(/XSRF-TOKEN=([^;]+)/)?.[1] ?? '')
+    },
+    credentials: 'include',
+    body: JSON.stringify({ stage })
   })
+
+  router.reload({ only: ['deals'], preserveScroll: true })
 }
 
 function stageLabel(stage) {
