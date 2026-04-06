@@ -10,6 +10,7 @@
     "license": "MIT",
     "require": {
         "php": "^8.3",
+        "endroid/qr-code": "6.0",
         "google-gemini-php/client": "^2.7",
         "google/apiclient": "*",
         "google/apiclient-services": "*",
@@ -20,6 +21,7 @@
         "laravel/framework": "^13.0",
         "laravel/sanctum": "^4.0",
         "laravel/tinker": "^3.0",
+        "pragmarx/google2fa": "^9.0",
         "tightenco/ziggy": "^2.0"
     },
     "require-dev": {

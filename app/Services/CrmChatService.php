@@ -83,7 +83,7 @@ class CrmChatService
             "Tabelas principais: deals(id,title,value,stage,owner_id,person_id,entity_id,source,created_at), people(id,name,email,phone), entities(id,name,email,vat), calendar_events(id,title,start_at,end_at,owner_id,eventable_type,eventable_id).\n" .
             "Etapas validas: " . implode(', ', $stages) . ".\n" .
             "Responde com JSON no formato: {intent: string, params: object}.\n" .
-            "Intents suportados: deal_volume_by_stage, deal_count_by_stage, deal_list_by_stage, person_phone, person_email, deal_owner, product_list, entity_vat, deals_by_owner, top_deals, next_activity_for_deal, unknown.\n" .
+            "Intents suportados: deal_volume_by_stage, deal_count_by_stage, deal_list_by_stage, person_phone, person_email, deal_owner, product_list, entity_vat, deals_by_owner, top_deals, next_activity_for_deal, agent_suggestions, unknown.\n" .
             "Exemplos: {intent:'deal_volume_by_stage', params:{stage:'negociacao'}}.\n" .
             "Para nomes usa 'name'. Para negocio usa 'title'. Nunca retornes SQL, apenas JSON.";
     }
@@ -104,6 +104,7 @@ class CrmChatService
             'deals_by_owner' => $this->dealsByOwner($params, $tenantId),
             'top_deals' => $this->topDeals($tenantId),
             'next_activity_for_deal' => $this->nextActivityForDeal($params, $tenantId),
+            'agent_suggestions' => $this->agentSuggestions($tenantId, $userId),
             'error' => [
                 'text' => 'Chave Gemini nao configurada.',
                 'items' => [],
@@ -521,6 +522,57 @@ class CrmChatService
             'actions' => [
                 ['type' => 'open', 'label' => 'Abrir negocio', 'url' => '/deals/' . $deal->id],
             ],
+        ];
+    }
+
+    private function agentSuggestions(int $tenantId, int $userId): array
+    {
+        $suggestions = \App\Models\AiSuggestion::where('tenant_id', $tenantId)
+            ->where('user_id', $userId)
+            ->whereIn('status', ['new', 'snoozed'])
+            ->orderByDesc('score')
+            ->orderByDesc('id')
+            ->limit(6)
+            ->get();
+
+        if ($suggestions->isEmpty()) {
+            return [
+                'text' => 'Nao ha sugestoes no momento.',
+                'items' => [],
+                'actions' => [],
+            ];
+        }
+
+        $items = [];
+        $actions = [];
+        foreach ($suggestions as $s) {
+            $items[] = [
+                'label' => $s->title,
+                'value' => $s->reason ?: 'Sugestao do agente',
+                'url' => $s->deal_id ? '/deals/' . $s->deal_id : null,
+            ];
+            $actions[] = [
+                'type' => 'accept_suggestion',
+                'label' => 'Aceitar: ' . $s->title,
+                'suggestion_id' => $s->id,
+                'deal_id' => $s->deal_id,
+            ];
+            $actions[] = [
+                'type' => 'snooze_suggestion',
+                'label' => 'Adiar',
+                'suggestion_id' => $s->id,
+            ];
+            $actions[] = [
+                'type' => 'archive_suggestion',
+                'label' => 'Arquivar',
+                'suggestion_id' => $s->id,
+            ];
+        }
+
+        return [
+            'text' => 'Sugestoes do agente:',
+            'items' => $items,
+            'actions' => $actions,
         ];
     }
 }

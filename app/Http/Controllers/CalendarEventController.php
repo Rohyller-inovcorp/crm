@@ -89,6 +89,17 @@ class CalendarEventController extends Controller
 
         $this->googleCalendarService->upsertEventForOwner($event);
 
+        if ($event->eventable_type === \App\Models\Deal::class && $event->eventable_id) {
+            $deal = \App\Models\Deal::find($event->eventable_id);
+            if ($deal) {
+                app(\App\Services\AiSuggestionService::class)->generateForDeal(
+                    $deal,
+                    Auth::user(),
+                    'activity_created'
+                );
+            }
+        }
+
         return new CalendarEventResource(
             $event->load(['eventable', 'owner', 'reminders'])
         );

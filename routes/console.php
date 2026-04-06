@@ -11,3 +11,4 @@ Artisan::command('inspire', function () {
 Schedule::command('events:send-reminders')->everyMinute();
 Schedule::command('followups:send')->everyMinute();
 Schedule::command('automations:run')->everyMinute();
+Schedule::command('ai:suggestions')->dailyAt('08:00');

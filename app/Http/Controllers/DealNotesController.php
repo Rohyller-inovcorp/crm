@@ -30,6 +30,12 @@ class DealNotesController extends Controller
             ['notes' => $data['note']]
         );
 
+        app(\App\Services\AiSuggestionService::class)->generateForDeal(
+            $deal,
+            Auth::user(),
+            'note_added'
+        );
+
         return response()->json(['success' => true]);
     }
 }

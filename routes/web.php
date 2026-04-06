@@ -16,6 +16,9 @@ use App\Http\Controllers\LeadFormController;
 use App\Http\Controllers\PublicLeadFormController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\DealNotesController;
+use App\Http\Controllers\AiSuggestionController;
+use App\Http\Controllers\TwoFactorController;
+use App\Http\Controllers\TwoFactorChallengeController;
 Route::get('/', function () {
     return redirect()->route('dashboard');
 });
@@ -157,6 +160,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/api/chat/sessions/{session}', [ChatController::class, 'showSession']);
     Route::post('/api/chat/sessions/{session}/messages', [ChatController::class, 'sendMessage']);
     Route::post('/api/chat/sessions/{session}/messages/stream', [ChatController::class, 'sendMessageStream']);
+    Route::post('/api/ai-suggestions/{suggestion}/action', [AiSuggestionController::class, 'action']);
+    Route::post('/user/two-factor/enable', [TwoFactorController::class, 'enable'])->name('2fa.enable');
+    Route::post('/user/two-factor/confirm', [TwoFactorController::class, 'confirm'])->name('2fa.confirm');
+    Route::post('/user/two-factor/disable', [TwoFactorController::class, 'disable'])->name('2fa.disable');
     Route::post('/deals/{deal}/notes', [DealNotesController::class, 'store'])
         ->name('deals.notes.store');
 
@@ -166,6 +173,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('deals.timeline');
 
 });
+
+Route::get('/two-factor/challenge', [TwoFactorChallengeController::class, 'show'])->name('2fa.challenge');
+Route::post('/two-factor/challenge', [TwoFactorChallengeController::class, 'verify'])->name('2fa.verify');
 
 Route::get('/public/lead-forms/{token}', [PublicLeadFormController::class, 'show'])
     ->name('public.lead-forms.show');

@@ -34,6 +34,7 @@ const suggestions = [
   'Quantos negocios estao em proposta?',
   'Qual o telemovel do Antonio Pinheiro?',
   'Lista os negocios em ganho',
+  'Mostra as sugestoes do agente',
   'Lista os produtos',
   'Qual o VAT da empresa Acme?',
   'Negocios do responsavel Joao',
@@ -184,12 +185,34 @@ function handleAction(action) {
   if (action.type === 'open' && action.url) {
     window.location.href = action.url
   }
+  if (action.type === 'accept_suggestion') {
+    updateSuggestion(action.suggestion_id, 'accept', action.deal_id)
+  }
+  if (action.type === 'snooze_suggestion') {
+    updateSuggestion(action.suggestion_id, 'snooze')
+  }
+  if (action.type === 'archive_suggestion') {
+    updateSuggestion(action.suggestion_id, 'archive')
+  }
   if (action.type === 'add_note') {
     addNote(action)
   }
   if (action.type === 'create_activity') {
     createActivity(action)
   }
+}
+
+async function updateSuggestion(id, action, dealId = null) {
+  if (!id) return
+  await fetch(`/api/ai-suggestions/${id}/action`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+    body: JSON.stringify({ action }),
+  })
+  if (action === 'accept' && dealId) {
+    await createActivity({ deal_id: dealId, title: 'Follow up (aceite pelo agente)' })
+  }
+  await loadSessions()
 }
 
 onMounted(async () => {

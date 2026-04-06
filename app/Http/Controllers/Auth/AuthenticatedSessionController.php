@@ -33,6 +33,13 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
+        $user = $request->user();
+        if ($user && $user->two_factor_secret) {
+            $request->session()->put('2fa:user_id', $user->id);
+            Auth::guard('web')->logout();
+            return redirect()->route('2fa.challenge');
+        }
+
         return redirect()->intended(route('dashboard', absolute: false));
     }
 

@@ -106,6 +106,27 @@
   .text-foreground {
     color: var(--foreground);
   }
+  .bg-popover {
+    background-color: hsl(var(--popover)) !important;
+  }
+  .text-popover-foreground {
+    color: hsl(var(--popover-foreground)) !important;
+  }
+  .reka-select-content,
+  [data-reka-popper-content],
+  [data-reka-popper-content-wrapper] > div {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.25);
+    opacity: 1 !important;
+    backdrop-filter: none !important;
+  }
+  .reka-select-content [role="listbox"],
+  .reka-select-viewport {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+  }
 }
 
 @layer base {

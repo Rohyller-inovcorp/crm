@@ -66,6 +66,12 @@ public function index(Request $request)
             'Negocio criado'
         );
 
+        app(\App\Services\AiSuggestionService::class)->generateForDeal(
+            $deal,
+            Auth::user(),
+            'deal_created'
+        );
+
         if ($deal->stage === 'follow_up') {
             app(\App\Services\DealFollowUpService::class)->start($deal, Auth::user());
         }
@@ -176,6 +182,12 @@ public function index(Request $request)
                 $changes
             );
         }
+
+        app(\App\Services\AiSuggestionService::class)->generateForDeal(
+            $deal,
+            Auth::user(),
+            'deal_updated'
+        );
 
         if ($oldStage !== $deal->stage) {
             if ($deal->stage === 'follow_up') {
