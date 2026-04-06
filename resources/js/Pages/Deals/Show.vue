@@ -136,6 +136,12 @@ function removeProduct(dealProductId) {
 
       <TabsContent value="details">
         <div class="p-4 space-y-6">
+          <div class="border rounded-lg p-4 space-y-2">
+            <h2 class="font-semibold text-lg">Origem</h2>
+            <p class="text-sm text-muted-foreground">{{ dealData.source || 'Manual' }}</p>
+          </div>
+
+
           <!-- Aquí irían otros detalles del negocio -->
 
           <!-- 🔹 Bloque: Upload de Proposta -->

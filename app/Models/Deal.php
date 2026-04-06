@@ -12,6 +12,8 @@ class Deal extends Model
         'tenant_id',
         'entity_id',
         'person_id',
+        'lead_form_id',
+        'source',
         'title',
         'value',
         'stage',

@@ -15,6 +15,7 @@ const navItems = [
   { label: 'Produtos', href: '/products' },
   { label: 'Stats Produtos', href: '/product-stats' },
   { label: 'Automatizações', href: '/automations' },
+  { label: 'Formularios', href: '/lead-forms' },
   { label: 'Negocios', href: '/deals' },
   { label: 'Calendario', href: '/calendar' },
 ]

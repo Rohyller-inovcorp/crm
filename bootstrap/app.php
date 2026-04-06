@@ -23,7 +23,9 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\SetTenant::class
         ]);
 
-        //
+        $middleware->validateCsrfTokens(except: [
+            'public/lead-forms/*/submit',
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

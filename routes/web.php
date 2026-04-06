@@ -12,6 +12,8 @@ use App\Http\Controllers\GoogleController;
 use App\Http\Controllers\PushController;
 use App\Http\Controllers\DealProposalController;
 use App\Http\Controllers\DealTimelineController;
+use App\Http\Controllers\LeadFormController;
+use App\Http\Controllers\PublicLeadFormController;
 Route::get('/', function () {
     return redirect()->route('dashboard');
 });
@@ -146,6 +148,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('deals.products.destroy');
 
     Route::resource('automations', \App\Http\Controllers\AutomationRuleController::class);
+    Route::resource('lead-forms', LeadFormController::class);
 
     Route::get('/activity/{type}/{id}', [\App\Http\Controllers\ActivityLogController::class, 'index'])
         ->name('activity.index');
@@ -153,5 +156,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('deals.timeline');
 
 });
+
+Route::get('/public/lead-forms/{token}', [PublicLeadFormController::class, 'show'])
+    ->name('public.lead-forms.show');
+Route::post('/public/lead-forms/{token}/submit', [PublicLeadFormController::class, 'submit'])
+    ->name('public.lead-forms.submit');
+Route::get('/public/lead-forms/{token}.js', [PublicLeadFormController::class, 'embed'])
+    ->name('public.lead-forms.embed');
 
 require __DIR__ . '/auth.php';
