@@ -10,9 +10,11 @@
     "license": "MIT",
     "require": {
         "php": "^8.3",
+        "google-gemini-php/client": "^2.7",
         "google/apiclient": "*",
         "google/apiclient-services": "*",
         "google/auth": "*",
+        "guzzlehttp/guzzle": "^7.10",
         "inertiajs/inertia-laravel": "^2.0",
         "laravel-notification-channels/webpush": "^10.5",
         "laravel/framework": "^13.0",

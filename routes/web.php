@@ -14,6 +14,8 @@ use App\Http\Controllers\DealProposalController;
 use App\Http\Controllers\DealTimelineController;
 use App\Http\Controllers\LeadFormController;
 use App\Http\Controllers\PublicLeadFormController;
+use App\Http\Controllers\ChatController;
+use App\Http\Controllers\DealNotesController;
 Route::get('/', function () {
     return redirect()->route('dashboard');
 });
@@ -149,6 +151,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::resource('automations', \App\Http\Controllers\AutomationRuleController::class);
     Route::resource('lead-forms', LeadFormController::class);
+    Route::get('/chat', [ChatController::class, 'index'])->name('chat.index');
+    Route::get('/api/chat/sessions', [ChatController::class, 'sessions']);
+    Route::post('/api/chat/sessions', [ChatController::class, 'createSession']);
+    Route::get('/api/chat/sessions/{session}', [ChatController::class, 'showSession']);
+    Route::post('/api/chat/sessions/{session}/messages', [ChatController::class, 'sendMessage']);
+    Route::post('/deals/{deal}/notes', [DealNotesController::class, 'store'])
+        ->name('deals.notes.store');
 
     Route::get('/activity/{type}/{id}', [\App\Http\Controllers\ActivityLogController::class, 'index'])
         ->name('activity.index');
