@@ -109,4 +109,73 @@ class ChatController extends Controller
             'assistant' => $assistantMsg,
         ]);
     }
+
+    public function sendMessageStream(Request $request, ChatSession $session, CrmChatService $service)
+    {
+        if ($session->tenant_id !== Auth::user()->tenant_id || $session->user_id !== Auth::id()) {
+            abort(403);
+        }
+
+        $data = $request->validate([
+            'message' => 'required|string|max:2000',
+        ]);
+
+        $userMsg = ChatMessage::create([
+            'chat_session_id' => $session->id,
+            'role' => 'user',
+            'content' => $data['message'],
+        ]);
+
+        $session->last_activity_at = now();
+        if (!$session->title) {
+            $session->title = substr($data['message'], 0, 60);
+        }
+        $session->save();
+
+        return response()->stream(function () use ($service, $session, $data, $userMsg) {
+            $send = function (string $event, array $payload) {
+                echo "event: {$event}\n";
+                echo 'data: ' . json_encode($payload) . "\n\n";
+                if (function_exists('ob_flush')) {
+                    @ob_flush();
+                }
+                if (function_exists('flush')) {
+                    @flush();
+                }
+            };
+
+            try {
+                $result = $service->handle($session, $data['message']);
+            } catch (\Throwable $e) {
+                \Log::error('Chat Gemini error', ['message' => $e->getMessage()]);
+                $send('error', ['message' => 'Erro ao consultar Gemini.']);
+                return;
+            }
+
+            $text = $result['response']['text'] ?? '';
+            $chunks = str_split($text, 40);
+            $accum = '';
+            foreach ($chunks as $chunk) {
+                $accum .= $chunk;
+                $send('chunk', ['delta' => $chunk]);
+            }
+
+            $assistantMsg = ChatMessage::create([
+                'chat_session_id' => $session->id,
+                'role' => 'assistant',
+                'content' => $accum ?: 'Sem resposta',
+                'data' => $result['response'] ?? null,
+            ]);
+
+            $send('done', [
+                'user' => $userMsg,
+                'assistant' => $assistantMsg,
+            ]);
+        }, 200, [
+            'Content-Type' => 'text/event-stream',
+            'Cache-Control' => 'no-cache',
+            'Connection' => 'keep-alive',
+            'X-Accel-Buffering' => 'no',
+        ]);
+    }
 }

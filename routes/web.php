@@ -156,6 +156,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/api/chat/sessions', [ChatController::class, 'createSession']);
     Route::get('/api/chat/sessions/{session}', [ChatController::class, 'showSession']);
     Route::post('/api/chat/sessions/{session}/messages', [ChatController::class, 'sendMessage']);
+    Route::post('/api/chat/sessions/{session}/messages/stream', [ChatController::class, 'sendMessageStream']);
     Route::post('/deals/{deal}/notes', [DealNotesController::class, 'store'])
         ->name('deals.notes.store');
 

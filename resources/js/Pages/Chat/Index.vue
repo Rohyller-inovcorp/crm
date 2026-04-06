@@ -13,6 +13,7 @@ const sessions = ref(props.sessions ?? [])
 const activeSessionId = ref(sessions.value[0]?.id ?? null)
 const messages = ref([])
 const messageInput = ref('')
+const streamingId = ref('streaming')
 
 
 function formatDateTime(value) {
@@ -77,15 +78,71 @@ async function sendMessage(textOverride = null) {
   if (!activeSessionId.value) {
     await createSession()
   }
-  const res = await fetch(`/api/chat/sessions/${activeSessionId.value}/messages`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-    body: JSON.stringify({ message: text }),
-  })
-  const json = await res.json()
-  if (json.user) messages.value.push(json.user)
-  if (json.assistant) messages.value.push(json.assistant)
+
+  const sessionId = activeSessionId.value
+  const userTemp = { id: `u-${Date.now()}`, role: 'user', content: text }
+  messages.value.push(userTemp)
+  const assistantTemp = { id: streamingId.value, role: 'assistant', content: '' }
+  messages.value.push(assistantTemp)
   messageInput.value = ''
+
+  try {
+    const res = await fetch(`/api/chat/sessions/${sessionId}/messages/stream`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'text/event-stream' },
+      body: JSON.stringify({ message: text }),
+    })
+    if (!res.ok || !res.body) throw new Error('stream not available')
+
+    const reader = res.body.getReader()
+    const decoder = new TextDecoder('utf-8')
+    let buffer = ''
+
+    while (true) {
+      const { value, done } = await reader.read()
+      if (done) break
+      buffer += decoder.decode(value, { stream: true })
+
+      let idx
+      while ((idx = buffer.indexOf('\n\n')) !== -1) {
+        const chunk = buffer.slice(0, idx)
+        buffer = buffer.slice(idx + 2)
+        const lines = chunk.split('\n')
+        let event = 'message'
+        let data = ''
+        for (const line of lines) {
+          if (line.startsWith('event:')) event = line.replace('event:', '').trim()
+          if (line.startsWith('data:')) data += line.replace('data:', '').trim()
+        }
+        if (!data) continue
+        const payload = JSON.parse(data)
+        if (event === 'chunk') {
+          const msg = messages.value.find(m => m.id === streamingId.value)
+          if (msg) msg.content += payload.delta
+        }
+        if (event === 'done') {
+          messages.value = messages.value.filter(m => m.id !== streamingId.value)
+          if (payload.user) messages.value = messages.value.filter(m => m.id !== userTemp.id).concat(payload.user)
+          if (payload.assistant) messages.value.push(payload.assistant)
+        }
+        if (event === 'error') {
+          throw new Error(payload.message || 'stream error')
+        }
+      }
+    }
+  } catch (e) {
+    // fallback to non-stream
+    messages.value = messages.value.filter(m => m.id !== streamingId.value)
+    const res = await fetch(`/api/chat/sessions/${sessionId}/messages`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({ message: text }),
+    })
+    const json = await res.json()
+    if (json.user) messages.value = messages.value.filter(m => m.id !== userTemp.id).concat(json.user)
+    if (json.assistant) messages.value.push(json.assistant)
+  }
+
   await loadSessions()
 }
 
