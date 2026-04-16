@@ -12,6 +12,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withProviders([
         \NotificationChannels\WebPush\WebPushServiceProvider::class,
+        \App\Providers\AppServiceProvider::class,
     ])
     ->withCommands([
         __DIR__.'/../app/Console/Commands',

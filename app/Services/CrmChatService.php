@@ -9,7 +9,7 @@ use App\Models\Person;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Gemini;
-
+use Illuminate\Support\Facades\Cache;
 class CrmChatService
 {
     public function handle(ChatSession $session, string $question): array
@@ -29,8 +29,17 @@ class CrmChatService
         ];
     }
 
+
     private function callGemini(string $system, string $question): array
     {
+        // Gerar uma chave única baseada na pergunta
+        $cacheKey = 'chat_gemini_' . md5($system . $question);
+
+        // Verificar se já tem em cache (válido por 24 horas)
+        if (Cache::has($cacheKey)) {
+            return Cache::get($cacheKey);
+        }
+
         $apiKey = config('services.gemini.key');
         if (!$apiKey) {
             return [
@@ -53,14 +62,15 @@ class CrmChatService
         $text = $result->text();
 
         $json = $this->extractJson($text);
-        if (!$json) {
-            return [
-                'intent' => 'unknown',
-                'raw' => $text,
-            ];
-        }
+        $payload = is_array($json) ? $json : [
+            'intent' => 'unknown',
+            'raw' => $text,
+        ];
 
-        return $json;
+        // Guardar em cache por 24 horas
+        Cache::put($cacheKey, $payload, now()->addHours(24));
+
+        return $payload;
     }
 
     private function extractJson(?string $text): ?array

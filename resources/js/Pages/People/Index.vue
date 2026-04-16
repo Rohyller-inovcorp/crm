@@ -40,8 +40,7 @@ function clearFilters() {
     <div class="flex justify-between items-center mb-4 gap-4">
       <div class="flex gap-2">
         <Input
-          :value="filterForm.search"
-          @input="filterForm.search = $event.target.value"
+          v-model="filterForm.search"
           placeholder="Buscar"
         />
 

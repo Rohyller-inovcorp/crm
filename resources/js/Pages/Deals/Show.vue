@@ -70,7 +70,7 @@ async function loadTimeline() {
     }
   })
   const json = await res.json()
-  timelineItems.value = Array.isArray(json) ? json : (json.data ?? [])
+  timelineItems.value = Array.isArray(json) ? json : (json.items ?? json.data ?? [])
 }
 
 let timelineTimer = null

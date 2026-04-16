@@ -58,35 +58,35 @@ function submit() {
 
           <div>
             <Label>Nome</Label>
-            <Input :value="form.name" @input="form.name = $event.target.value"
+            <Input v-model="form.name"
               :class="form.errors.name ? 'border-red-500' : ''" />
             <p v-if="form.errors.name" class="text-red-500 text-sm mt-1">{{ form.errors.name }}</p>
           </div>
 
           <div>
             <Label>Email</Label>
-            <Input :value="form.email" @input="form.email = $event.target.value"
+            <Input v-model="form.email"
               :class="form.errors.email ? 'border-red-500' : ''" />
             <p v-if="form.errors.email" class="text-red-500 text-sm mt-1">{{ form.errors.email }}</p>
           </div>
 
           <div>
             <Label>Telefone</Label>
-            <Input :value="form.phone" @input="form.phone = $event.target.value"
+            <Input v-model="form.phone"
               :class="form.errors.phone ? 'border-red-500' : ''" />
             <p v-if="form.errors.phone" class="text-red-500 text-sm mt-1">{{ form.errors.phone }}</p>
           </div>
 
           <div>
             <Label>Cargo</Label>
-            <Input :value="form.position" @input="form.position = $event.target.value"
+            <Input v-model="form.position"
               :class="form.errors.position ? 'border-red-500' : ''" />
             <p v-if="form.errors.position" class="text-red-500 text-sm mt-1">{{ form.errors.position }}</p>
           </div>
 
           <div>
             <Label>Notas</Label>
-            <Input :value="form.notes" @input="form.notes = $event.target.value"
+            <Input v-model="form.notes"
               :class="form.errors.notes ? 'border-red-500' : ''" />
             <p v-if="form.errors.notes" class="text-red-500 text-sm mt-1">{{ form.errors.notes }}</p>
           </div>

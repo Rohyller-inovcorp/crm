@@ -17,14 +17,19 @@ class DealTimelineController extends Controller
     {
         $this->authorize('view', $deal);
 
-        $items = collect();
+        $perPage = 20; // Items por página
+        $page = (int) $request->get('page', 1);
+        $skip = ($page - 1) * $perPage;
 
+        $items = collect();
         $logSkip = ['event_created', 'event_updated', 'follow_up_sent'];
 
         $logs = ActivityLog::where('loggable_type', Deal::class)
             ->where('loggable_id', $deal->id)
             ->with('user')
             ->orderBy('created_at', 'desc')
+            ->limit($perPage)
+            ->offset($skip)
             ->get();
 
         foreach ($logs as $log) {
@@ -58,6 +63,8 @@ class DealTimelineController extends Controller
             ->where('eventable_id', $deal->id)
             ->with('owner')
             ->orderBy('start_at', 'desc')
+            ->limit($perPage)
+            ->offset($skip)
             ->get();
 
         foreach ($events as $event) {
@@ -85,6 +92,8 @@ class DealTimelineController extends Controller
             $q->where('deal_id', $deal->id);
         })
             ->orderBy('sent_at', 'desc')
+            ->limit($perPage)
+            ->offset($skip)
             ->get();
 
         foreach ($followUpEmails as $email) {
@@ -117,7 +126,26 @@ class DealTimelineController extends Controller
             return $item;
         });
 
-        return response()->json($payload);
+        // Contar total de items
+        $total = ActivityLog::where('loggable_type', Deal::class)
+            ->where('loggable_id', $deal->id)
+            ->count() +
+            CalendarEvent::where('eventable_type', Deal::class)
+            ->where('eventable_id', $deal->id)
+            ->count() +
+            DealFollowUpEmail::whereHas('followUp', function ($q) use ($deal) {
+                $q->where('deal_id', $deal->id);
+            })->count();
+
+        return response()->json([
+            'items' => $payload,
+            'pagination' => [
+                'page' => $page,
+                'per_page' => $perPage,
+                'total' => $total,
+                'has_more' => ($skip + $perPage) < $total,
+            ],
+        ]);
     }
 
     private function typeForLog(string $action, array $changes): string

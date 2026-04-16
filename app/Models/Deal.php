@@ -22,6 +22,7 @@ class Deal extends Model
         'expected_close_date',
         'proposal_path',
         'owner_id',
+        'notes'
     ];
 
     public function entity()

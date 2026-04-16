@@ -40,8 +40,8 @@ function clearFilters() {
 
     <div class="flex justify-between items-center mb-4 gap-4">
       <div class="flex gap-2">
-        <Input :value="filterForm.search" @input="filterForm.search = $event.target.value" placeholder="Buscar" />
-        <Input :value="filterForm.vat" @input="filterForm.vat = $event.target.value" placeholder="VAT" />
+        <Input v-model="filterForm.search" placeholder="Buscar" />
+        <Input v-model="filterForm.vat" placeholder="VAT" />
         <template v-if="!filterForm.processing">
           <Select :modelValue="filterForm.status"
             @update:modelValue="val => filterForm.status = val === 'all' ? '' : val">

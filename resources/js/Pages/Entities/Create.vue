@@ -42,7 +42,7 @@ function submit() {
         <CardContent class="space-y-4">
           <div>
             <Label>Nome</Label>
-            <Input :value="form.name" @input="form.name = $event.target.value"
+            <Input v-model="form.name"
               :class="form.errors.name ? 'border-red-500' : ''" />
             <p v-if="form.errors.name" class="text-red-500 text-sm mt-1">
               {{ form.errors.name }}
@@ -51,7 +51,7 @@ function submit() {
 
           <div>
             <Label>Email</Label>
-            <Input :value="form.email" @input="form.email = $event.target.value"
+            <Input v-model="form.email"
               :class="form.errors.email ? 'border-red-500' : ''" />
             <p v-if="form.errors.email" class="text-red-500 text-sm mt-1">
               {{ form.errors.email }}
@@ -60,7 +60,7 @@ function submit() {
 
           <div>
             <Label>Telefone</Label>
-            <Input :value="form.phone" @input="form.phone = $event.target.value"
+            <Input v-model="form.phone"
               :class="form.errors.phone ? 'border-red-500' : ''" />
             <p v-if="form.errors.phone" class="text-red-500 text-sm mt-1">
               {{ form.errors.phone }}
@@ -69,7 +69,7 @@ function submit() {
 
           <div>
             <Label>VAT</Label>
-            <Input :value="form.vat" @input="form.vat = $event.target.value"
+            <Input v-model="form.vat"
               :class="form.errors.vat ? 'border-red-500' : ''" />
             <p v-if="form.errors.vat" class="text-red-500 text-sm mt-1">
               {{ form.errors.vat }}
@@ -78,7 +78,7 @@ function submit() {
 
           <div>
             <Label>Endereço</Label>
-            <Input :value="form.address" @input="form.address = $event.target.value"
+            <Input v-model="form.address"
               :class="form.errors.address ? 'border-red-500' : ''" />
             <p v-if="form.errors.address" class="text-red-500 text-sm mt-1">
               {{ form.errors.address }}
